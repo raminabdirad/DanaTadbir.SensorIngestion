@@ -12,6 +12,8 @@ dotnet run --project src/Presentation/DT.SensorIngestion.Api
 ```text
 GET http://localhost:5080/aggregate?device=FAN-03&metric=temperature&from=2025-06-01T08:13:00Z&to=2025-06-01T08:14:00Z&bucketSeconds=60
 GET http://localhost:5080/aggregate?device=FAN-03&metric=temperature
+GET http://localhost:5080/alerts
+GET http://localhost:5080/alerts?device=PUMP-01&metric=temperature&rule=overheating
 ```
 
 The CLI and the API take no paths from the command line or the query string. Every path comes from `src/Presentation/DT.SensorIngestion.Presentation.Common/configRegistry.json` as an absolute path: `processing.readingsPath`, `processing.rulesPath` and `database.filePath`. They point into the `data/` folder at the solution root: `data/Readings/readings.jsonl`, `data/Rules/rules.json`, and `data/DB/sensor-ingestion.db` (created on the first run). The CLI and the API therefore share one database. The CLI rejects any argument. The loader rejects a relative path. The paths in the shipped file match this checkout (`D:/DanaTadbir.SensorIngestion`), so edit them if the repository lives elsewhere.
@@ -31,7 +33,7 @@ Requires the .NET 8 SDK.
 | `src/Infrastructure` | `DT.SensorIngestion.Infrastructure` | `SqliteRepo` (`Microsoft.Data.Sqlite` only) and the rules file loader. |
 | `src/Presentation` | `DT.SensorIngestion.Presentation.Common` | `configRegistry.json` and the typed settings: the absolute file paths, the alert cooldown, and every route and query parameter name the API uses. Messages and log lines are written in code. |
 | `src/Presentation` | `DT.SensorIngestion.Cli` | Composition root for `process`. |
-| `src/Presentation` | `DT.SensorIngestion.Api` | `GET /aggregate`. Composition root for queries. |
+| `src/Presentation` | `DT.SensorIngestion.Api` | `GET /aggregate` and `GET /alerts`. Composition root for queries. |
 | `tests` | `DT.SensorIngestion.Tests` | xUnit. |
 
 Cli and Api depend on Application, Infrastructure, and Presentation.Common. Application depends on Domain. Infrastructure implements `ISensorRepo`. Domain depends on nothing outward.
@@ -97,6 +99,8 @@ Classification still marks every strictly-above sample inside a qualifying episo
 ## Aggregation
 
 `GET /aggregate` reads acceptable readings only, for one device and metric. `device` and `metric` are required. `from` and `to` are optional explicit UTC timestamps and select `[from, to)`. `bucketSeconds` is optional and defaults to 60 (`api.defaultBucketSeconds`). Buckets have that size and start at `from`. With an explicit `to` they stop before a partial tail. Without `from` the first bucket starts at the first acceptable reading. Without `to` the last bucket is the one holding the last reading, so `GET /aggregate?device=...&metric=...` returns everything. Empty buckets are omitted. Each bucket has start, count, average, min, and max. A missing `device` or `metric`, a timestamp that is not explicit UTC, or a `bucketSeconds` that is not a positive integer returns 400.
+
+`GET /alerts` returns the stored alerts: `ruleId`, `deviceId`, `metric`, `startTs`, `endTs`, and `peak`. No parameter is required, so the bare route returns every alert. `device`, `metric`, and `rule` keep only the matching alerts. `from` and `to` are optional explicit UTC timestamps and keep alerts whose start is in `[from, to)`. A timestamp that is not explicit UTC returns 400.
 
 ## Idempotency
 

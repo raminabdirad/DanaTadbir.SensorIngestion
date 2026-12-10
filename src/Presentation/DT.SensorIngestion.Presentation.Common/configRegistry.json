@@ -11,9 +11,11 @@
   },
   "api": {
     "aggregateRoute": "/aggregate",
+    "alertsRoute": "/alerts",
     "contentType": "text/plain",
     "deviceParameter": "device",
     "metricParameter": "metric",
+    "ruleParameter": "rule",
     "fromParameter": "from",
     "toParameter": "to",
     "bucketSecondsParameter": "bucketSeconds",

@@ -4,11 +4,15 @@ public sealed class ApiConfigModel
 {
     public required string AggregateRoute { get; init; }
 
+    public required string AlertsRoute { get; init; }
+
     public required string ContentType { get; init; }
 
     public required string DeviceParameter { get; init; }
 
     public required string MetricParameter { get; init; }
+
+    public required string RuleParameter { get; init; }
 
     public required string FromParameter { get; init; }
 
