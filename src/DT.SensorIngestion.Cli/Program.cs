@@ -1,4 +1,5 @@
 ﻿using DT.SensorIngestion.Application;
+using DT.SensorIngestion.Cli;
 using DT.SensorIngestion.Domain;
 using DT.SensorIngestion.Infrastructure;
 
@@ -7,12 +8,11 @@ try
     if (args.Length == 0)
         return 1;
 
-    var flags = ParseFlags(args.Skip(1).ToArray());
-
-    if (args[0] == "process")
-        return Process(flags);
-    else
+    if (args[0] != "process")
         return Unknown(args[0]);
+
+    var flags = CommandLineFlags.Parse(args.Skip(1).ToArray());
+    return Process(flags);
 }
 catch (Exception ex)
 {
@@ -20,11 +20,11 @@ catch (Exception ex)
     return 1;
 }
 
-static int Process(Dictionary<string, string> flags)
+static int Process(CommandLineFlags flags)
 {
-    var readingsPath = Require(flags, "readings");
-    var rulesPath = Require(flags, "rules");
-    var databasePath = Optional(flags, "db") ?? "sensor.db";
+    var readingsPath = flags.Require("readings");
+    var rulesPath = flags.Require("rules");
+    var databasePath = flags.Optional("db") ?? "sensor.db";
     var lines = File.ReadAllLines(readingsPath);
     var rules = RulesFileLoader.Load(rulesPath);
 
@@ -42,32 +42,6 @@ static int Unknown(string command)
     PrintUsage();
     return 1;
 }
-
-static Dictionary<string, string> ParseFlags(string[] args)
-{
-    var flags = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
-    for (var i = 0; i < args.Length; i++)
-    {
-        if (!args[i].StartsWith("--", StringComparison.Ordinal))
-            throw new InvalidOperationException($"Unexpected argument '{args[i]}'.");
-
-        var key = args[i][2..];
-        if (i + 1 >= args.Length)
-            throw new InvalidOperationException($"Missing value for --{key}.");
-
-        flags[key] = args[++i];
-    }
-
-    return flags;
-}
-
-static string Require(Dictionary<string, string> flags, string name) =>
-    flags.TryGetValue(name, out var value) && !string.IsNullOrWhiteSpace(value)
-        ? value
-        : throw new InvalidOperationException($"--{name} is required.");
-
-static string? Optional(Dictionary<string, string> flags, string name) =>
-    flags.TryGetValue(name, out var value) ? value : null;
 
 static void PrintUsage()
 {
