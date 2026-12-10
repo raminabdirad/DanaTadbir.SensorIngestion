@@ -1,3 +1,124 @@
-# New repo
+# DanaTadbir sensor ingestion
 
-This repo was created by a Cursor cloud agent.
+CLI on .NET 8 that reads `readings.jsonl`, loads seed rules from `rules.json`, classifies readings, raises cooldown-deduplicated sustained alerts, and aggregates acceptable readings. Domain logic does not reference SQLite or the console.
+
+## Run
+
+```text
+dotnet run --project src/DT.SensorIngestion.Cli -- process --readings data/readings.jsonl --rules data/rules.json --db data/sensor.db
+dotnet run --project src/DT.SensorIngestion.Cli -- aggregate --device FAN-03 --metric temperature --from 2025-06-01T08:13:00Z --to 2025-06-01T08:14:00Z --bucket-seconds 60 --db data/sensor.db
+```
+
+```text
+dotnet test
+```
+
+Requires the .NET 8 SDK. There is no HTTP API.
+
+## Projects
+
+| Project | Role |
+|---|---|
+| `DT.SensorIngestion.Domain` | Readings, rules, operators, classification, aggregation. No I/O. |
+| `DT.SensorIngestion.Application` | `ProcessReadingsUseCase`, `AggregateReadingsUseCase`, and `ISensorStore`. |
+| `DT.SensorIngestion.Infrastructure` | `SqliteStore` (`Microsoft.Data.Sqlite` only) and the rules file loader. |
+| `DT.SensorIngestion.Cli` | Composition root. |
+| `DT.SensorIngestion.Tests` | xUnit. |
+
+Cli depends on Application and Infrastructure. Application depends on Domain. Infrastructure implements `ISensorStore`. Domain depends on nothing outward.
+
+## Why these choices
+
+The task allows the storage engine, architectural style, and language, and prefers C# / .NET 8 or 10. .NET 8 matches that preference and is what this solution targets. SQLite gives the idempotency keys a real unique constraint without a database server. Raw `Microsoft.Data.Sqlite` keeps the store one concrete class. A generic repository is out of scope. So is a message broker, authentication, a UI, and rule CRUD. Rules change by editing `data/rules.json`.
+
+Clean Architecture here is four projects and two interfaces:
+
+- `IOperator` exists because a new operator must be addable without editing the evaluation loop.
+- `ISensorStore` exists so the use cases depend on a port, not on SQLite.
+
+There is no port for the file system. The CLI reads `readings.jsonl` and asks `RulesFileLoader` for rules, then passes those values into the use case.
+
+## SOLID
+
+- Each operator class handles one comparison or the sustained scan. The use cases orchestrate. `SqliteStore` only persists.
+- A new operator is a new class registered in `OperatorSet.Create`. `EvaluationEngine` looks operators up by name.
+- Point operators are interchangeable behind `IOperator.EvaluatePoint`. `SustainedAbove` is the stateful implementation of the same interface and is selected with `IsStateful`.
+- `ISensorStore` only has the operations the use cases need. It is not `IRepository<T>`.
+- Use cases take `ISensorStore`. `SqliteStore` is constructed in the CLI.
+
+## Rule model
+
+A rule has `id`, `name`, `enabled`, `metric`, optional `deviceId`, `operator`, and that operator's parameters (`threshold`, `min`/`max`, or `durationSeconds`). A missing `deviceId` applies to every device that carries the metric. A disabled rule is loaded and counted, and it is not evaluated. If no enabled rule applies, the reading is acceptable.
+
+Operators are violation predicates. `GreaterThan` fires when the value is greater than the threshold. `Between` fires when the value is inside the inclusive `[min, max]` band. `Equal` is exact `decimal` equality.
+
+Seed rules in `data/rules.json`:
+
+| id | What it does on this file |
+|---|---|
+| `overheating-sustained` | Published rule: PUMP-01 temperature above 80 for 30 seconds. It raises no alert. PUMP-01 peaks at 70.112. |
+| `temp-spike` | Temperature greater than 80. Marks the single FAN-03 value 1000000. |
+| `vibration-sentinel` | Vibration less than -100. Marks -9999 and leaves the mild negative PUMP-01 vibration alone. |
+| `negative-pressure` | Pressure less than 0. Marks -3.2. |
+| `pump02-hot` | PUMP-02 temperature greater than 74. |
+| `disabled-demo` | Present and disabled. |
+
+## Invalid rows and duplicates
+
+A row is invalid when JSON does not parse, `deviceId` or `metric` is missing or blank, `value` is not a JSON number, `seq` is not an integer, or `ts` is not an explicit UTC timestamp (`Z` or `+00:00`). Unknown fields such as `unit` are ignored. Numeric sentinels stay in the pipeline and fail rules. They are not parse errors.
+
+A duplicate is an equal `(deviceId, metric, ts, seq)`. The first row in the file wins, including when the later row has a different value. The same timestamp with a different `seq` is a different reading. That is why 1000000, -9999, and -3.2 sit beside a normal sample and are both eligible for storage.
+
+Invalid and duplicate rows are rejected before evaluation. They are not unacceptable.
+
+## SustainedAbove
+
+Readings for a series are sorted by event time, then `seq`, then scanned. `seq` is not a clock. A row that appears early in the file with a later timestamp is still used. Nothing is dropped for lateness, because the input is a complete file.
+
+An episode starts at the first sample strictly above the threshold. It ends at the first sample at or below the threshold. Duration is `end - start` in event time. At least 30 seconds, including exactly 30, is a qualifying episode. A single spike is not. The sample equal to the threshold ends the episode and is not part of the peak. Peak is the maximum of the strictly-above samples and is stored on the alert. If the series ends while still above, `endTs` is that series' last timestamp. Missing samples do not end an episode. Crossings are not interpolated.
+
+State is per rule, device, and metric, because two thresholds on one series need two episode lists.
+
+## Alerts and cooldown
+
+`SustainedAbove` returns episodes. Alerts are produced from those episodes. After an alert for a `(rule, device, metric)`, the next qualifying episode becomes another alert only when its start is more than 5 minutes after the previous alert's end. A gap of 5 minutes or less suppresses the later alert and does not change the earlier alert's end or peak.
+
+Classification still marks every strictly-above sample inside a qualifying episode, including an episode whose alert was suppressed. The sample that ends the episode is not a `SustainedAbove` violation. A stretch shorter than 30 seconds is not one either. Point-rule violations are combined with those episode violations. One reading can violate more than one rule, so `rule violations` can exceed `unacceptable readings`.
+
+## Aggregation
+
+`aggregate` reads acceptable readings only, for one device and metric, in `[from, to)`. Buckets have the requested size, start at `from`, and stop before a partial tail. Empty buckets are omitted. Each bucket has start, count, average, min, and max.
+
+## Idempotency
+
+Readings use the primary key `(device_id, metric, ts, seq)` and `INSERT OR IGNORE` after within-file first-wins. Rule results and alerts are deleted and rewritten from the current file and rules on every `process`. Running the same file with the same rules does not add a second reading or a second alert. The printed counters describe that file, so they stay the same on the second run.
+
+On `data/readings.jsonl` with `data/rules.json` the report is:
+
+```text
+total lines read: 2150
+parsed readings: 2149
+stored readings: 2103
+duplicates removed: 38
+invalid records rejected: 9
+rules loaded: 6
+rule evaluations performed: 2314
+acceptable readings: 2089
+unacceptable readings: 14
+rule violations: 14
+alerts generated: 0
+```
+
+`rule evaluations performed` counts one evaluation per stored reading per applicable enabled point rule, plus one evaluation per series per applicable enabled sustained rule.
+
+## Adding an operator
+
+1. Add a class that implements `IOperator`.
+2. Register it in `OperatorSet.Create`.
+3. Put the operator name and parameters in `rules.json`.
+
+`EvaluationEngine` does not switch on operator names.
+
+## AI disclosure
+
+Implementation was assisted by Cursor Grok, an AI coding agent. Policies in this README were chosen and documented for the walkthrough. The published sustained rule was not retuned to force an alert out of the sample file.
