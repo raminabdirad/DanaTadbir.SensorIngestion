@@ -22,8 +22,8 @@ public sealed class ProcessReadingsUseCase
 
         foreach (var line in lines)
         {
-            // I reject bad rows here, before deduplication and evaluation, so an invalid or duplicate row can never be
-            // counted as "unacceptable". Rejection is a data-quality problem. Unacceptable is a rule outcome.
+            // Bad rows are rejected here, before dedup and rules. So an invalid or duplicate row
+            // can never become "unacceptable". Rejected = bad data. Unacceptable = broke a rule. Not the same thing.
             var result = ReadingParser.Parse(line);
             if (!result.ParsedJson || result.Reading is null)
             {
@@ -38,15 +38,16 @@ public sealed class ProcessReadingsUseCase
             valid.Add(result.Reading);
         }
 
-        // I deduplicate in memory first, and the database primary key backs that up. The in-memory pass gives the report
-        // an exact "duplicates removed" count. The key makes a re-run of the same file harmless even if this step was skipped.
+        // I remove duplicates in memory first, and the database primary key is the backup.
+        // The memory pass gives the report an exact "duplicates removed" number.
+        // The key makes a second run safe, even without this step.
         var stored = DeduplicationHelper.FirstWins(valid, out var removed);
         foreach (var reading in stored)
             _repo.TryInsertReading(reading);
 
-        // I evaluate the whole deduplicated file in one go, then replace the stored rule results and alerts. Both are
-        // derived data, so rewriting them from scratch on every run is simpler and safer than trying to merge with an
-        // earlier run's output. It also keeps the idempotency promise: same input and rules give the same stored state.
+        // I evaluate the whole file at once, then replace the stored results and alerts.
+        // They are derived data, so rewriting them every run is simpler and safer than merging with old output.
+        // This also keeps idempotency: same file + same rules = same stored state.
 
         var evaluation = EvaluationEngine.Evaluate(stored, rules, _operators, alertCooldown);
         _repo.ReplaceRuleResults(evaluation.Evaluations);

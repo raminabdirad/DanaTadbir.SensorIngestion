@@ -23,8 +23,8 @@ public sealed class AggregateReadingsUseCase
         DateTimeOffset? to,
         int bucketSeconds)
     {
-        // When the caller leaves out from or to, I use the widest possible range and narrow it from the data below. That
-        // lets "no parameters" mean "everything" without a second query to find the first and last reading.
+        // If from or to is missing, I use the widest range and narrow it using the data below.
+        // So "no parameters" means "everything", and I don't need an extra query for first/last reading.
         var readings = _repo.GetAcceptableReadings(
             deviceId,
             metric,
@@ -38,8 +38,8 @@ public sealed class AggregateReadingsUseCase
         return _aggregator.Aggregate(readings, start, end, bucketSeconds);
     }
 
-    // With an open end I round up to the end of the bucket that contains the last reading. I do this so the last
-    // reading is not lost to the "drop the partial tail" rule when the caller never asked for a specific end.
+    // With no "to", I go up to the end of the bucket that holds the last reading.
+    // Otherwise the "drop the partial tail" rule would lose it, and the caller never asked for that.
     private static DateTimeOffset EndOfBucketHolding(DateTimeOffset last, DateTimeOffset start, int bucketSeconds)
     {
         var size = TimeSpan.FromSeconds(bucketSeconds);

@@ -13,8 +13,8 @@ public sealed class ReadAlertsUseCase
     /// Stored alerts. A blank filter is ignored. <paramref name="from"/> and <paramref name="to"/> select alerts
     /// whose start is in <c>[from, to)</c>.
     /// </summary>
-    // I filter in memory and not in SQL. The alerts table is small (at most a few per rule, device and metric because of
-    // the cooldown), and this keeps the filtering rules in the application layer, not inside the repo.
+    // I filter in memory, not in SQL. The alerts table is small (the cooldown keeps it small),
+    // and this way the filter rules stay in the application layer and not in the repo.
     public IList<AlertEntity> Execute(string? deviceId, string? metric, string? ruleId, DateTimeOffset? from, DateTimeOffset? to) =>
         _repo.GetAlerts()
             .Where(alert => Matches(deviceId, alert.DeviceId)

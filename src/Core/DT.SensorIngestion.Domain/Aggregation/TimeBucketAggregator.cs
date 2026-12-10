@@ -15,10 +15,10 @@ public sealed class TimeBucketAggregator : IAggregator
         if (to <= from)
             return [];
 
-        // I use fixed-size buckets that start at "from", not at clock boundaries, so the caller decides where the grid is.
-        // A partial last bucket is dropped because the spec asks for equally sized buckets inside [from, to). I think
-        // reporting a half-width bucket next to full ones would make its average look comparable when it is not.
-        // Working in ticks avoids rounding errors from dividing TimeSpans.
+        // Buckets have a fixed size and start at "from" (not at clock boundaries), so the caller decides the grid.
+        // I drop the last partial bucket, because the spec says equal-size buckets inside [from, to).
+        // A half bucket next to full ones would look the same, but it is not, so I prefer to skip it.
+        // I count in ticks to avoid rounding problems.
         var size = TimeSpan.FromSeconds(bucketSeconds);
         var fullBuckets = (int)((to - from).Ticks / size.Ticks);
         var buckets = new List<AggregateBucketModel>();
@@ -30,8 +30,8 @@ public sealed class TimeBucketAggregator : IAggregator
                 .Where(r => r.Timestamp >= start && r.Timestamp < end)
                 .Select(r => r.Value)
                 .ToList();
-            // I omit empty buckets, which the task allows. An empty bucket has no average, min or max, and returning
-            // zeros there would be misleading. A gap in the output simply means "no acceptable readings".
+            // Empty buckets are skipped (the task allows it). They have no average, min or max,
+            // and zeros would be misleading. A gap in the result just means "no good readings here".
             if (values.Count == 0)
                 continue;
 

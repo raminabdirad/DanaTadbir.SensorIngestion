@@ -17,9 +17,9 @@ public static class RulesFileLoader
         return items.Select(Map).ToList();
     }
 
-    // I check the required fields here, at load time, and fail with the rule's id in the message. A broken rule file
-    // should stop the run immediately, not surface later as a confusing error halfway through evaluation.
-    // The DTO below stays private because it only exists to match the file's JSON. The rest of the code uses RuleEntity.
+    // Required fields are checked here, when the file loads, and the error has the rule id. A broken rules file
+    // should stop the run right away, not give a confusing error in the middle of evaluation.
+    // The DTO below is private. It only matches the JSON of the file. The rest of the code uses RuleEntity.
     private static RuleEntity Map(RuleDto dto)
     {
         if (string.IsNullOrWhiteSpace(dto.Id))

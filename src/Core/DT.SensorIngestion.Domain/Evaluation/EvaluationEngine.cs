@@ -9,8 +9,8 @@ public sealed record EvaluationOutcomeModel(
 
 public static class EvaluationEngine {
 	public static EvaluationOutcomeModel Evaluate(IList<ReadingEntity> readings, IList<RuleEntity> rules, IEnumerable<IOperator> operators, TimeSpan cooldown) {
-		// I look operators up by name from a dictionary instead of switching on the name here. That is what keeps the
-		// engine closed to change: a new operator only has to be registered, and this method never learns its name.
+		// I find operators by name in a dictionary, no big switch here.
+		// So to add a new operator you only register it. This method never needs to know its name.
 		var byName = operators.ToDictionary(o => o.Name, StringComparer.Ordinal);
 		var evaluations = 0;
 		var pointViolations = new Dictionary<ReadingKey, List<RuleViolationModel>>();
@@ -34,8 +34,8 @@ public static class EvaluationEngine {
 			pointViolations[reading.Key] = list;
 		}
 
-		// I run the stateful rules in a second pass, once per (device, metric) series, because they need all the readings
-		// of a series together. The first pass above only sees one reading at a time.
+		// Second pass for the stateful rules. They need all readings of one (device, metric) together,
+		// but the first pass above sees only one reading at a time.
 		var episodes = new List<SustainedEpisodeModel>();
 
 		foreach (var series in readings.GroupBy(r => (r.DeviceId, r.Metric))) {
@@ -53,9 +53,9 @@ public static class EvaluationEngine {
 			}
 		}
 
-		// I mark every reading inside a qualifying episode as unacceptable, including episodes whose alert is later
-		// suppressed by the cooldown. The cooldown only limits how many alerts I raise. It does not change whether the
-		// data was out of range. Alerts come from AlertPolicy, below, and not from these per-reading marks.
+		// Every reading inside a long-enough episode is marked unacceptable. This includes episodes where the
+		// alert is skipped later because of the cooldown. The cooldown only limits the alerts.
+		// The data was still bad. Alerts come from AlertPolicy below, not from these marks.
 		foreach (var episode in episodes) {
 			var reason = SustainedReason(episode);
 

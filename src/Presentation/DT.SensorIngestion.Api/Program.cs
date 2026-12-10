@@ -5,11 +5,12 @@ var builder = WebApplication.CreateBuilder(args);
 builder.Services.AddSensorIngestion(settings);
 var app = builder.Build();
 
-// I read parameters from the raw query by the names in configRegistry.json, and not through model binding, so the
-// route and parameter names stay configurable. Only device and metric are required. from, to and bucketSeconds have
-// defaults, so a bare "/aggregate?device=...&metric=..." returns everything in 60 second buckets.
-// A bad value gets a 400 with a plain text message, because I think a clear message helps a caller more than a
-// generic problem-details body for an API this small.
+// I read the query by hand, using the names from configRegistry.json, not model binding.
+// This way the route and parameter names stay configurable.
+// Only device and metric are required. from, to and bucketSeconds have defaults,
+// so "/aggregate?device=...&metric=..." returns everything in 60 second buckets.
+// A bad value gives a 400 with a short plain text message. For a small API like this
+// I think that is more useful than a big problem-details body.
 app.MapGet(api.AggregateRoute, (HttpRequest request, AggregateReadingsUseCase aggregate) =>
 {
     var query = request.Query;
@@ -36,9 +37,9 @@ app.MapGet(api.AggregateRoute, (HttpRequest request, AggregateReadingsUseCase ag
     }));
 });
 
-// Every filter here is optional, so "/alerts" with no query string returns all stored alerts.
-// I only read the alerts that the last processing run stored. This endpoint never recomputes them, so it is cheap
-// and always agrees with what the CLI reported.
+// All filters are optional, so a plain "/alerts" returns every stored alert.
+// This endpoint only reads what the last run stored. It never calculates alerts again,
+// so it is cheap and always matches what the CLI printed.
 app.MapGet(api.AlertsRoute, (HttpRequest request, ReadAlertsUseCase readAlerts) =>
 {
     var query = request.Query;
