@@ -5,15 +5,15 @@ namespace DT.SensorIngestion.Cli.Process;
 internal sealed class ProcessCommandOptions
 {
     private readonly Dictionary<string, string> _values;
-    private readonly CliSettings _settings;
+    private readonly CliConfigModel _settings;
 
-    private ProcessCommandOptions(Dictionary<string, string> values, CliSettings settings)
+    private ProcessCommandOptions(Dictionary<string, string> values, CliConfigModel settings)
     {
         _values = values;
         _settings = settings;
     }
 
-    public static ProcessCommandOptions Parse(string[] args, CliSettings settings)
+    public static ProcessCommandOptions Parse(string[] args, CliConfigModel settings)
     {
         var values = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
 

@@ -2,7 +2,7 @@ using DT.SensorIngestion.Domain.Evaluation;
 
 namespace DT.SensorIngestion.Presentation.Common;
 
-public sealed class ProcessingSettings
+public sealed class ProcessingConfigModel
 {
     public required int AlertCooldownMinutes { get; init; }
 

@@ -1,6 +1,6 @@
 namespace DT.SensorIngestion.Presentation.Common;
 
-public sealed class ApiSettings
+public sealed class ApiConfigModel
 {
     public required string AggregateRoute { get; init; }
 

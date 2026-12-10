@@ -10,7 +10,7 @@ internal static class ProcessRunnerHelper
 {
     public static ProcessOutcomeDto Run(SqliteRepo repo, IList<string> lines, IList<RuleEntity> rules)
     {
-        var processing = AppSettings.Load().Processing;
+        var processing = ConfigModel.Load().Processing;
         return new ProcessReadingsUseCase(repo, OperatorFactory.Create()).Execute(
             lines,
             rules,

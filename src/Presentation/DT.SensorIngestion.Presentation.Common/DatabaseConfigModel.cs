@@ -1,6 +1,6 @@
 namespace DT.SensorIngestion.Presentation.Common;
 
-public sealed class DatabaseSettings
+public sealed class DatabaseConfigModel
 {
     public required string FilePath { get; init; }
 

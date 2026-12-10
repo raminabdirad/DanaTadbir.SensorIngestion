@@ -1,17 +1,13 @@
-using DT.SensorIngestion.Application;
 using DT.SensorIngestion.Application.Processing;
-using DT.SensorIngestion.Cli;
 using DT.SensorIngestion.Cli.Process;
-using DT.SensorIngestion.Domain;
 using DT.SensorIngestion.Domain.Operators;
-using DT.SensorIngestion.Infrastructure;
-using DT.SensorIngestion.Infrastructure.Rules;
 using DT.SensorIngestion.Infrastructure.Repo;
+using DT.SensorIngestion.Infrastructure.Rules;
 using DT.SensorIngestion.Presentation.Common;
 
 try
 {
-    var settings = AppSettings.Load();
+    var settings = ConfigModel.Load();
 
     if (args.Length == 0)
         return 1;
@@ -28,7 +24,7 @@ catch (Exception ex)
     return 1;
 }
 
-static int Process(ProcessCommandOptions options, AppSettings settings)
+static int Process(ProcessCommandOptions options, ConfigModel settings)
 {
     var cli = settings.Cli;
     var readingsPath = options.Require(cli.ReadingsFlag);
@@ -50,7 +46,7 @@ static int Process(ProcessCommandOptions options, AppSettings settings)
     return 0;
 }
 
-static int UnknownArg(CliSettings cli)
+static int UnknownArg(CliConfigModel cli)
 {
     var flag = cli.FlagPrefix;
     Console.WriteLine(string.Join(

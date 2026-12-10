@@ -4,7 +4,7 @@ using DT.SensorIngestion.Domain.Readings;
 using DT.SensorIngestion.Infrastructure.Repo;
 using DT.SensorIngestion.Presentation.Common;
 
-var settings = AppSettings.Load();
+var settings = ConfigModel.Load();
 var api = settings.Api;
 
 var builder = WebApplication.CreateBuilder(args);

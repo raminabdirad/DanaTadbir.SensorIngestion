@@ -2,12 +2,12 @@ using DT.SensorIngestion.Presentation.Common;
 
 namespace DT.SensorIngestion.Tests.Presentation;
 
-public class AppSettingsTests
+public class ConfigModelTests
 {
     [Fact]
     public void Shipped_config_registry_loads_with_every_required_value()
     {
-        var settings = AppSettings.Load();
+        var settings = ConfigModel.Load();
 
         Assert.Equal(5, settings.Processing.AlertCooldownMinutes);
         Assert.Equal(80, settings.Processing.RejectedLineMaxLength);
@@ -19,7 +19,7 @@ public class AppSettingsTests
     [Fact]
     public void Database_path_resolves_from_the_repository_root_and_can_be_overridden()
     {
-        var database = AppSettings.Load().Database;
+        var database = ConfigModel.Load().Database;
 
         var resolved = database.ResolvePath();
 

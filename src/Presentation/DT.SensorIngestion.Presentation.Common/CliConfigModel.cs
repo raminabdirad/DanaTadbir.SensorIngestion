@@ -1,6 +1,6 @@
 namespace DT.SensorIngestion.Presentation.Common;
 
-public sealed class CliSettings
+public sealed class CliConfigModel
 {
     public required string ProcessCommand { get; init; }
 
