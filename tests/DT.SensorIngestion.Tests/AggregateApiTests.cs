@@ -1,0 +1,66 @@
+using System.Net;
+using System.Text.Json;
+using DT.SensorIngestion.Application;
+using DT.SensorIngestion.Domain;
+using DT.SensorIngestion.Infrastructure;
+using Microsoft.AspNetCore.Mvc.Testing;
+
+namespace DT.SensorIngestion.Tests;
+
+public class AggregateApiTests : IClassFixture<WebApplicationFactory<Program>>
+{
+    private readonly HttpClient _client;
+
+    public AggregateApiTests(WebApplicationFactory<Program> factory)
+    {
+        _client = factory.CreateClient();
+    }
+
+    [Fact]
+    public async Task Get_aggregate_returns_acceptable_buckets()
+    {
+        var db = Path.Combine(Path.GetTempPath(), $"sensor-{Guid.NewGuid():N}.db");
+        var lines = new[]
+        {
+            "{\"deviceId\":\"FAN-03\",\"metric\":\"temperature\",\"ts\":\"2025-06-01T08:13:10Z\",\"value\":69.01,\"seq\":1}",
+            "{\"deviceId\":\"FAN-03\",\"metric\":\"temperature\",\"ts\":\"2025-06-01T08:13:20Z\",\"value\":1000000,\"seq\":2}"
+        };
+        var rules = new[]
+        {
+            new Rule("temp-spike", "Temperature Spike", true, "temperature", null, "GreaterThan", 80m, null, null, null)
+        };
+
+        try
+        {
+            using (var store = new SqliteStore(db))
+                new ProcessReadingsUseCase(store, OperatorSet.Create()).Execute(lines, rules);
+
+            var response = await _client.GetAsync(
+                "/aggregate?device=FAN-03&metric=temperature&from=2025-06-01T08:13:00Z&to=2025-06-01T08:14:00Z&bucketSeconds=60&db="
+                + Uri.EscapeDataString(db));
+
+            Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+            using var document = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
+            var bucket = Assert.Single(document.RootElement.EnumerateArray());
+            Assert.Equal(DateTimeOffset.Parse("2025-06-01T08:13:00Z"), bucket.GetProperty("start").GetDateTimeOffset());
+            Assert.Equal(1, bucket.GetProperty("count").GetInt32());
+            Assert.Equal(69.01m, bucket.GetProperty("average").GetDecimal());
+            Assert.Equal(69.01m, bucket.GetProperty("min").GetDecimal());
+            Assert.Equal(69.01m, bucket.GetProperty("max").GetDecimal());
+        }
+        finally
+        {
+            if (File.Exists(db))
+                File.Delete(db);
+        }
+    }
+
+    [Fact]
+    public async Task Get_aggregate_rejects_a_missing_parameter()
+    {
+        var response = await _client.GetAsync("/aggregate");
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        Assert.Equal("device is required.", await response.Content.ReadAsStringAsync());
+    }
+}

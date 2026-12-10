@@ -132,7 +132,12 @@ public sealed class SqliteStore : ISensorStore, IDisposable
 
     public int CountAlerts() => Scalar("SELECT COUNT(*) FROM alerts;");
 
-    public void Dispose() => _connection.Dispose();
+    public void Dispose()
+    {
+        _connection.Close();
+        SqliteConnection.ClearPool(_connection);
+        _connection.Dispose();
+    }
 
     private void EnsureSchema()
     {

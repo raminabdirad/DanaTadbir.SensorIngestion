@@ -1,6 +1,4 @@
-﻿using System.Globalization;
-using System.Text.Json;
-using DT.SensorIngestion.Application;
+﻿using DT.SensorIngestion.Application;
 using DT.SensorIngestion.Domain;
 using DT.SensorIngestion.Infrastructure;
 
@@ -13,7 +11,6 @@ try
     return args[0] switch
     {
         "process" => Process(flags),
-        "aggregate" => Aggregate(flags),
         _ => Unknown(args[0])
     };
 }
@@ -36,22 +33,6 @@ static int Process(Dictionary<string, string> flags)
     foreach (var line in outcome.LogLines)
         Console.WriteLine(line);
     Console.WriteLine(outcome.Report.Format());
-    return 0;
-}
-
-static int Aggregate(Dictionary<string, string> flags)
-{
-    var databasePath = Optional(flags, "db") ?? "sensor.db";
-    var deviceId = Require(flags, "device");
-    var metric = Require(flags, "metric");
-    var from = ParseTimestamp(Require(flags, "from"));
-    var to = ParseTimestamp(Require(flags, "to"));
-    if (!int.TryParse(Require(flags, "bucket-seconds"), NumberStyles.Integer, CultureInfo.InvariantCulture, out var bucketSeconds))
-        throw new InvalidOperationException("bucket-seconds must be an integer.");
-
-    using var store = new SqliteStore(databasePath);
-    var buckets = new AggregateReadingsUseCase(store).Execute(deviceId, metric, from, to, bucketSeconds);
-    Console.WriteLine(JsonSerializer.Serialize(buckets, new JsonSerializerOptions { WriteIndented = true }));
     return 0;
 }
 
@@ -88,21 +69,16 @@ static string Require(Dictionary<string, string> flags, string name) =>
 static string? Optional(Dictionary<string, string> flags, string name) =>
     flags.TryGetValue(name, out var value) ? value : null;
 
-static DateTimeOffset ParseTimestamp(string text)
-{
-    if (!ReadingParser.TryParseUtc(text, out var timestamp))
-        throw new InvalidOperationException($"'{text}' is not an explicit UTC timestamp.");
-
-    return timestamp;
-}
-
 static void PrintUsage()
 {
     Console.WriteLine(
         """
-        DT.SensorIngestion.Cli
+        Please use the command as follows:
 
-        process --readings <readings.jsonl> --rules <rules.json> [--db <sensor.db>]
-        aggregate --device <id> --metric <name> --from <utc> --to <utc> --bucket-seconds <n> [--db <sensor.db>]
+        process [--readings <readings.jsonl>] [--rules <rules.json>] [--db <sensor.db>]
+
+        --readings : The path to the readings file.
+        --rules : The path to the rules file.
+        --db : The path to the database file (Optional, default is sensor.db)
         """);
 }

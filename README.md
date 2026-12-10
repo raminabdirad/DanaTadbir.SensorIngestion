@@ -1,19 +1,25 @@
 # DanaTadbir sensor ingestion
 
-CLI on .NET 8 that reads `readings.jsonl`, loads seed rules from `rules.json`, classifies readings, raises cooldown-deduplicated sustained alerts, and aggregates acceptable readings. Domain logic does not reference SQLite or the console.
+.NET 8 CLI that reads `readings.jsonl`, loads seed rules from `rules.json`, classifies readings, and raises cooldown-deduplicated sustained alerts. Aggregation of acceptable readings is a GET endpoint. Domain logic does not reference SQLite, the console, or HTTP.
 
 ## Run
 
 ```text
 dotnet run --project src/DT.SensorIngestion.Cli -- process --readings data/readings.jsonl --rules data/rules.json --db data/sensor.db
-dotnet run --project src/DT.SensorIngestion.Cli -- aggregate --device FAN-03 --metric temperature --from 2025-06-01T08:13:00Z --to 2025-06-01T08:14:00Z --bucket-seconds 60 --db data/sensor.db
+dotnet run --project src/DT.SensorIngestion.Api
 ```
+
+```text
+GET http://localhost:5080/aggregate?device=FAN-03&metric=temperature&from=2025-06-01T08:13:00Z&to=2025-06-01T08:14:00Z&bucketSeconds=60
+```
+
+`db` is optional and defaults to `data/sensor.db` at the repository root. Pass another path with `&db=`.
 
 ```text
 dotnet test
 ```
 
-Requires the .NET 8 SDK. There is no HTTP API.
+Requires the .NET 8 SDK.
 
 ## Projects
 
@@ -22,16 +28,17 @@ Requires the .NET 8 SDK. There is no HTTP API.
 | `DT.SensorIngestion.Domain` | Readings, rules, operators, classification, aggregation. No I/O. |
 | `DT.SensorIngestion.Application` | `ProcessReadingsUseCase`, `AggregateReadingsUseCase`, and `ISensorStore`. |
 | `DT.SensorIngestion.Infrastructure` | `SqliteStore` (`Microsoft.Data.Sqlite` only) and the rules file loader. |
-| `DT.SensorIngestion.Cli` | Composition root. |
+| `DT.SensorIngestion.Cli` | Composition root for `process`. |
+| `DT.SensorIngestion.Api` | `GET /aggregate`. Composition root for queries. |
 | `DT.SensorIngestion.Tests` | xUnit. |
 
-Cli depends on Application and Infrastructure. Application depends on Domain. Infrastructure implements `ISensorStore`. Domain depends on nothing outward.
+Cli and Api depend on Application and Infrastructure. Application depends on Domain. Infrastructure implements `ISensorStore`. Domain depends on nothing outward.
 
 ## Why these choices
 
 The task allows the storage engine, architectural style, and language, and prefers C# / .NET 8 or 10. .NET 8 matches that preference and is what this solution targets. SQLite gives the idempotency keys a real unique constraint without a database server. Raw `Microsoft.Data.Sqlite` keeps the store one concrete class. A generic repository is out of scope. So is a message broker, authentication, a UI, and rule CRUD. Rules change by editing `data/rules.json`.
 
-Clean Architecture here is four projects and two interfaces:
+Clean Architecture here is five projects and two interfaces:
 
 - `IOperator` exists because a new operator must be addable without editing the evaluation loop.
 - `ISensorStore` exists so the use cases depend on a port, not on SQLite.
@@ -44,7 +51,7 @@ There is no port for the file system. The CLI reads `readings.jsonl` and asks `R
 - A new operator is a new class registered in `OperatorSet.Create`. `EvaluationEngine` looks operators up by name.
 - Point operators are interchangeable behind `IOperator.EvaluatePoint`. `SustainedAbove` is the stateful implementation of the same interface and is selected with `IsStateful`.
 - `ISensorStore` only has the operations the use cases need. It is not `IRepository<T>`.
-- Use cases take `ISensorStore`. `SqliteStore` is constructed in the CLI.
+- Use cases take `ISensorStore`. `SqliteStore` is constructed in the CLI and the API.
 
 ## Rule model
 
@@ -87,7 +94,7 @@ Classification still marks every strictly-above sample inside a qualifying episo
 
 ## Aggregation
 
-`aggregate` reads acceptable readings only, for one device and metric, in `[from, to)`. Buckets have the requested size, start at `from`, and stop before a partial tail. Empty buckets are omitted. Each bucket has start, count, average, min, and max.
+`GET /aggregate` reads acceptable readings only, for one device and metric, in `[from, to)`. Buckets have the requested size, start at `from`, and stop before a partial tail. Empty buckets are omitted. Each bucket has start, count, average, min, and max. A missing parameter, a timestamp that is not explicit UTC, or a `bucketSeconds` that is not a positive integer returns 400.
 
 ## Idempotency
 
