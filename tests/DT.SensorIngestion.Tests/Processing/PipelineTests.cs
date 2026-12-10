@@ -2,6 +2,7 @@ using DT.SensorIngestion.Application.Aggregation;
 using DT.SensorIngestion.Domain.Rules;
 using DT.SensorIngestion.Infrastructure.Rules;
 using DT.SensorIngestion.Infrastructure.Repo;
+using DT.SensorIngestion.Presentation.Common;
 
 namespace DT.SensorIngestion.Tests.Processing;
 
@@ -88,9 +89,9 @@ public class PipelineTests
     [Fact]
     public void Real_file_matches_the_locked_counters()
     {
-        var root = RepoRoot();
-        var lines = File.ReadAllLines(Path.Combine(root, "data", "readings.jsonl"));
-        var rules = RulesFileLoader.Load(Path.Combine(root, "data", "rules.json"));
+        var cli = ConfigLoader.Load().Cli;
+        var lines = File.ReadAllLines(AppPathHelper.Resolve(cli.DefaultReadingsPath));
+        var rules = RulesFileLoader.Load(AppPathHelper.Resolve(cli.DefaultRulesPath));
         var db = Path.Combine(Path.GetTempPath(), $"sensor-{Guid.NewGuid():N}.db");
 
         try
@@ -123,14 +124,5 @@ public class PipelineTests
             if (File.Exists(db))
                 File.Delete(db);
         }
-    }
-
-    private static string RepoRoot()
-    {
-        var dir = new DirectoryInfo(AppContext.BaseDirectory);
-        while (dir is not null && !File.Exists(Path.Combine(dir.FullName, "DanaTadbir.SensorIngestion.sln")))
-            dir = dir.Parent;
-
-        return dir?.FullName ?? throw new InvalidOperationException("Solution root was not found.");
     }
 }

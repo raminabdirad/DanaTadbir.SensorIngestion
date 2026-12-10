@@ -13,7 +13,7 @@ try
         return 1;
 
     if (args[0] != cfg.Cli.ProcessCommand)
-        return UnknownArg(cfg.Cli);
+        return UnknownArg(cfg);
 
     var options = ProcessCommandOptions.Parse(args.Skip(1).ToArray(), cfg.Cli);
     return Process(options, cfg);
@@ -27,9 +27,9 @@ catch (Exception ex)
 static int Process(ProcessCommandOptions options, ConfigModel cfg)
 {
     var cli = cfg.Cli;
-    var readingsPath = options.Require(cli.ReadingsFlag);
-    var rulesPath = options.Require(cli.RulesFlag);
-    var databasePath = DatabasePathHelper.Resolve(cfg.Database, options.Optional(cli.DatabaseFlag));
+    var readingsPath = AppPathHelper.Resolve(cli.DefaultReadingsPath, options.Optional(cli.ReadingsFlag));
+    var rulesPath = AppPathHelper.Resolve(cli.DefaultRulesPath, options.Optional(cli.RulesFlag));
+    var databasePath = AppPathHelper.Resolve(cfg.Database.FilePath, options.Optional(cli.DatabaseFlag));
     var lines = File.ReadAllLines(readingsPath);
     var rules = RulesFileLoader.Load(rulesPath);
 
@@ -46,8 +46,9 @@ static int Process(ProcessCommandOptions options, ConfigModel cfg)
     return 0;
 }
 
-static int UnknownArg(CliConfigModel cli)
+static int UnknownArg(ConfigModel cfg)
 {
+    var cli = cfg.Cli;
     var flag = cli.FlagPrefix;
     Console.WriteLine(string.Join(
         Environment.NewLine,
@@ -55,8 +56,8 @@ static int UnknownArg(CliConfigModel cli)
         "",
         $"{cli.ProcessCommand} [{flag}{cli.ReadingsFlag} <readings.jsonl>] [{flag}{cli.RulesFlag} <rules.json>] [{flag}{cli.DatabaseFlag} <sensor.db>]",
         "",
-        $"{flag}{cli.ReadingsFlag} : The path to the readings file.",
-        $"{flag}{cli.RulesFlag} : The path to the rules file.",
-        $"{flag}{cli.DatabaseFlag} : The path to the database file (Optional, default comes from configRegistry.json)"));
+        $"{flag}{cli.ReadingsFlag} : The path to the readings file (Optional, default: {cli.DefaultReadingsPath} in the application folder).",
+        $"{flag}{cli.RulesFlag} : The path to the rules file (Optional, default: {cli.DefaultRulesPath} in the application folder).",
+        $"{flag}{cli.DatabaseFlag} : The path to the database file (Optional, default: {cfg.Database.FilePath} in the application folder)."));
     return 1;
 }

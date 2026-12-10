@@ -1,14 +1,15 @@
 {
   "database": {
-    "filePath": "data/sensor.db",
-    "rootMarker": "DanaTadbir.SensorIngestion.sln"
+    "filePath": "db/sensor-ingestion.db"
   },
   "cli": {
     "processCommand": "process",
     "flagPrefix": "--",
     "readingsFlag": "readings",
     "rulesFlag": "rules",
-    "databaseFlag": "db"
+    "databaseFlag": "db",
+    "defaultReadingsPath": "readings/readings.jsonl",
+    "defaultRulesPath": "rules/rules.json"
   },
   "processing": {
     "alertCooldownMinutes": 5,
