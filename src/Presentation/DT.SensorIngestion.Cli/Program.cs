@@ -7,16 +7,16 @@ using DT.SensorIngestion.Presentation.Common;
 
 try
 {
-    var settings = ConfigModel.Load();
+    var cfg = ConfigModel.Load();
 
     if (args.Length == 0)
         return 1;
 
-    if (args[0] != settings.Cli.ProcessCommand)
-        return UnknownArg(settings.Cli);
+    if (args[0] != cfg.Cli.ProcessCommand)
+        return UnknownArg(cfg.Cli);
 
-    var options = ProcessCommandOptions.Parse(args.Skip(1).ToArray(), settings.Cli);
-    return Process(options, settings);
+    var options = ProcessCommandOptions.Parse(args.Skip(1).ToArray(), cfg.Cli);
+    return Process(options, cfg);
 }
 catch (Exception ex)
 {
@@ -24,17 +24,17 @@ catch (Exception ex)
     return 1;
 }
 
-static int Process(ProcessCommandOptions options, ConfigModel settings)
+static int Process(ProcessCommandOptions options, ConfigModel cfg)
 {
-    var cli = settings.Cli;
+    var cli = cfg.Cli;
     var readingsPath = options.Require(cli.ReadingsFlag);
     var rulesPath = options.Require(cli.RulesFlag);
-    var databasePath = settings.Database.ResolvePath(options.Optional(cli.DatabaseFlag));
+    var databasePath = cfg.Database.ResolvePath(options.Optional(cli.DatabaseFlag));
     var lines = File.ReadAllLines(readingsPath);
     var rules = RulesFileLoader.Load(rulesPath);
 
     using var repo = new SqliteRepo(databasePath);
-    var processing = settings.Processing;
+    var processing = cfg.Processing;
     var outcome = new ProcessReadingsUseCase(repo, OperatorFactory.Create()).Execute(
         lines,
         rules,
