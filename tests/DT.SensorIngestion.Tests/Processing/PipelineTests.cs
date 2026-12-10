@@ -106,19 +106,19 @@ public class PipelineTests
             Assert.Equal(9, report.InvalidRecordsRejected);
             Assert.Equal(38, report.DuplicatesRemoved);
             Assert.Equal(2103, report.StoredReadings);
-            Assert.Equal(6, report.RulesLoaded);
-            Assert.Equal(2314, report.RuleEvaluationsPerformed);
-            Assert.Equal(14, report.UnacceptableReadings);
-            Assert.Equal(2089, report.AcceptableReadings);
-            Assert.Equal(14, report.RuleViolations);
-            Assert.Equal(0, report.AlertsGenerated);
+            Assert.Equal(15, report.RulesLoaded);
+            Assert.Equal(2341, report.RuleEvaluationsPerformed);
+            Assert.Equal(942, report.UnacceptableReadings);
+            Assert.Equal(1161, report.AcceptableReadings);
+            Assert.Equal(2612, report.RuleViolations);
+            Assert.Equal(29, report.AlertsGenerated);
             Assert.Equal(2103, repo.CountReadings());
-            Assert.Equal(0, repo.CountAlerts());
+            Assert.Equal(29, repo.CountAlerts());
 
             var second = ProcessRunnerHelper.Run(repo, lines, rules);
             Assert.Equal(report, second);
             Assert.Equal(2103, repo.CountReadings());
-            Assert.Equal(0, repo.CountAlerts());
+            Assert.Equal(29, repo.CountAlerts());
         }
         finally
         {

@@ -67,12 +67,23 @@ Seed rules in `data/Rules/rules.json`:
 
 | id | What it does on this file |
 |---|---|
-| `overheating-sustained` | Published rule: PUMP-01 temperature above 80 for 30 seconds. It raises no alert. PUMP-01 peaks at 70.112. |
+| `overheating-sustained` | Published rule: PUMP-01 temperature above 80 for 30 seconds. It raises no alert. PUMP-01 peaks at 70.5. |
 | `temp-spike` | Temperature greater than 80. Marks the single FAN-03 value 1000000. |
 | `vibration-sentinel` | Vibration less than -100. Marks -9999 and leaves the mild negative PUMP-01 vibration alone. |
 | `negative-pressure` | Pressure less than 0. Marks -3.2. |
 | `pump02-hot` | PUMP-02 temperature greater than 74. |
 | `disabled-demo` | Present and disabled. |
+| `pressure-sustained-high` | Any device: pressure above 5 for 30 seconds. |
+| `pressure-sustained-elevated` | Any device: pressure above 8 for 30 seconds. |
+| `pressure-sustained-critical` | Any device: pressure above 10 for 20 seconds. |
+| `vibration-sustained-high` | Any device: vibration above 3 for 30 seconds. |
+| `vibration-sustained-elevated` | Any device: vibration above 4 for 20 seconds. |
+| `vibration-sustained-baseline` | Any device: vibration above 1 for 60 seconds. |
+| `vibration-sustained-moderate` | Any device: vibration above 2 for 40 seconds. |
+| `pressure-sustained-moderate` | Any device: pressure above 6.5 for 20 seconds. |
+| `pressure-sustained-watch` | Any device: pressure above 4 for 60 seconds. |
+
+The last eight rules cover pressure and vibration only and were added so the sample file yields alerts (29 on this file). Temperature keeps the published `overheating-sustained` rule as its only sustained rule. The thresholds were chosen from the observed value ranges and are demo values, not engineering limits. Because they sit near the normal operating range, they mark many readings as unacceptable.
 
 ## Invalid rows and duplicates
 
@@ -114,12 +125,12 @@ parsed readings: 2149
 stored readings: 2103
 duplicates removed: 38
 invalid records rejected: 9
-rules loaded: 6
-rule evaluations performed: 2314
-acceptable readings: 2089
-unacceptable readings: 14
-rule violations: 14
-alerts generated: 0
+rules loaded: 15
+rule evaluations performed: 2341
+acceptable readings: 1161
+unacceptable readings: 942
+rule violations: 2612
+alerts generated: 29
 ```
 
 `rule evaluations performed` counts one evaluation per stored reading per applicable enabled point rule, plus one evaluation per series per applicable enabled sustained rule.
@@ -134,4 +145,4 @@ alerts generated: 0
 
 ## AI disclosure
 
-Implementation was assisted by Cursor Grok, an AI coding agent. Policies in this README were chosen and documented for the walkthrough. The published sustained rule was not retuned to force an alert out of the sample file.
+Implementation was assisted by Cursor Grok, an AI coding agent. Policies in this README were chosen and documented for the walkthrough. The published `overheating-sustained` rule was left unchanged and raises no alert on the sample file. The extra demo sustained rules and their thresholds were chosen by reading the sample data so the alert path can be exercised.
