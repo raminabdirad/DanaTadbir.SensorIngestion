@@ -4,14 +4,11 @@ using DT.SensorIngestion.Application;
 using DT.SensorIngestion.Domain;
 using DT.SensorIngestion.Infrastructure;
 
-if (args.Length == 0 || args[0] is "-h" or "--help")
-{
-    PrintUsage();
-    return args.Length == 0 ? 1 : 0;
-}
-
 try
 {
+    if (args.Length == 0)
+        return 1;
+
     var flags = ParseFlags(args.Skip(1).ToArray());
     return args[0] switch
     {
