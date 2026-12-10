@@ -25,10 +25,10 @@ public static class ReadingParser
                 return new(true, null, "JSON value is not an object.");
 
             var root = document.RootElement;
-            if (!TryString(root, "deviceId", out var deviceId))
+            if (!TryGetRequiredString(root, "deviceId", out var deviceId))
                 return new(true, null, "deviceId is missing or blank.");
 
-            if (!TryString(root, "metric", out var metric))
+            if (!TryGetRequiredString(root, "metric", out var metric))
                 return new(true, null, "metric is missing or blank.");
 
             if (!root.TryGetProperty("ts", out var tsElement) || tsElement.ValueKind != JsonValueKind.String)
@@ -74,10 +74,11 @@ public static class ReadingParser
         return timestamp.Offset == TimeSpan.Zero;
     }
 
-    static bool TryString(JsonElement root, string name, out string value)
+    // Reads a property that must be a JSON string and must not be blank. Missing, wrong type, empty and whitespace all fail.
+    static bool TryGetRequiredString(JsonElement parent, string name, out string value)
     {
         value = "";
-        if (!root.TryGetProperty(name, out var element) || element.ValueKind != JsonValueKind.String)
+        if (!parent.TryGetProperty(name, out var element) || element.ValueKind != JsonValueKind.String)
             return false;
 
         var text = element.GetString();
