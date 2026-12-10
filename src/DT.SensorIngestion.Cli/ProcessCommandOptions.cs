@@ -1,15 +1,15 @@
 namespace DT.SensorIngestion.Cli;
 
-internal sealed class CommandLineFlags
+internal sealed class ProcessCommandOptions
 {
     private readonly Dictionary<string, string> _values;
 
-    private CommandLineFlags(Dictionary<string, string> values)
+    private ProcessCommandOptions(Dictionary<string, string> values)
     {
         _values = values;
     }
 
-    public static CommandLineFlags Parse(string[] args)
+    public static ProcessCommandOptions Parse(string[] args)
     {
         var values = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
 
@@ -25,7 +25,7 @@ internal sealed class CommandLineFlags
             values[name[2..]] = args[i + 1]; // 2 is for two dashes.
         }
 
-        return new CommandLineFlags(values);
+        return new ProcessCommandOptions(values);
     }
 
     public string Require(string name) =>

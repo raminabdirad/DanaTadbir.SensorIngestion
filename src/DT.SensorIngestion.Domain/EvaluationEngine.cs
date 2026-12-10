@@ -67,7 +67,7 @@ public static class EvaluationEngine
                     pointViolations[reading.Key] = list;
                 }
 
-                list.Add(new RuleViolation(episode.RuleId, reason));
+                list.Add(new(episode.RuleId, reason));
             }
         }
 
@@ -83,7 +83,7 @@ public static class EvaluationEngine
 
         var alerts = AlertPolicy.Select(episodes, cooldown);
         var violationCount = results.Sum(r => r.Violations.Count);
-        return new EvaluationOutcome(results, episodes, alerts, evaluations, violationCount);
+        return new(results, episodes, alerts, evaluations, violationCount);
     }
 
     private static string SustainedReason(SustainedEpisode episode)

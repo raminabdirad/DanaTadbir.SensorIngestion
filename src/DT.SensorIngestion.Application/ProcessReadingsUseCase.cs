@@ -5,8 +5,8 @@ namespace DT.SensorIngestion.Application;
 
 public sealed class ProcessReadingsUseCase
 {
-    private readonly ISensorStore _store;
-    private readonly IReadOnlyList<IOperator> _operators;
+    readonly ISensorStore _store;
+    readonly IReadOnlyList<IOperator> _operators;
 
     public ProcessReadingsUseCase(ISensorStore store, IReadOnlyList<IOperator> operators)
     {
@@ -74,8 +74,8 @@ public sealed class ProcessReadingsUseCase
         return new ProcessOutcome(report, logs);
     }
 
-    private static string Trim(string line) => line.Length <= 80 ? line : line[..80];
+    static string Trim(string line) => line.Length <= 80 ? line : line[..80];
 
-    private static string Format(DateTimeOffset timestamp) =>
+    static string Format(DateTimeOffset timestamp) =>
         timestamp.ToUniversalTime().ToString("yyyy-MM-dd'T'HH:mm:ss'Z'", CultureInfo.InvariantCulture);
 }

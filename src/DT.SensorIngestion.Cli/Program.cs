@@ -11,8 +11,8 @@ try
     if (args[0] != "process")
         return Unknown(args[0]);
 
-    var flags = CommandLineFlags.Parse(args.Skip(1).ToArray());
-    return Process(flags);
+    var options = ProcessCommandOptions.Parse(args.Skip(1).ToArray());
+    return Process(options);
 }
 catch (Exception ex)
 {
@@ -20,11 +20,11 @@ catch (Exception ex)
     return 1;
 }
 
-static int Process(CommandLineFlags flags)
+static int Process(ProcessCommandOptions options)
 {
-    var readingsPath = flags.Require("readings");
-    var rulesPath = flags.Require("rules");
-    var databasePath = flags.Optional("db") ?? "sensor.db";
+    var readingsPath = options.Require("readings");
+    var rulesPath = options.Require("rules");
+    var databasePath = options.Optional("db") ?? "sensor.db";
     var lines = File.ReadAllLines(readingsPath);
     var rules = RulesFileLoader.Load(rulesPath);
 
@@ -38,16 +38,9 @@ static int Process(CommandLineFlags flags)
 
 static int Unknown(string command)
 {
-    Console.Error.WriteLine($"Unknown command '{command}'.");
-    PrintUsage();
-    return 1;
-}
-
-static void PrintUsage()
-{
     Console.WriteLine(
         """
-        Please use the command as follows:
+        Please use the command as::
 
         process [--readings <readings.jsonl>] [--rules <rules.json>] [--db <sensor.db>]
 
@@ -55,4 +48,6 @@ static void PrintUsage()
         --rules : The path to the rules file.
         --db : The path to the database file (Optional, default is sensor.db)
         """);
+    return 1;
 }
+
