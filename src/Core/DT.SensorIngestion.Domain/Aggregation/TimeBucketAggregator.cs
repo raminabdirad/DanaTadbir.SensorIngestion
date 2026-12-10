@@ -2,9 +2,10 @@ using DT.SensorIngestion.Domain.Readings;
 
 namespace DT.SensorIngestion.Domain.Aggregation;
 
-public static class AggregationHelper
+/// <summary>Equally sized, non-overlapping buckets. Empty buckets are omitted. A partial tail is omitted.</summary>
+public sealed class TimeBucketAggregator : IAggregator
 {
-    public static IList<AggregateBucketModel> Bucket(
+    public IList<AggregateBucketModel> Aggregate(
         IList<ReadingEntity> acceptable,
         DateTimeOffset from,
         DateTimeOffset to,

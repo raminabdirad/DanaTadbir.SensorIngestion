@@ -183,7 +183,7 @@ public class DomainTests
             new ReadingEntity("PUMP-01", "temperature", Utc("2025-06-01T08:00:22Z"), 12m, 3)
         };
 
-        var buckets = AggregationHelper.Bucket(readings, from, Utc("2025-06-01T08:00:30Z"), 10);
+        var buckets = new TimeBucketAggregator().Aggregate(readings, from, Utc("2025-06-01T08:00:30Z"), 10);
         Assert.Equal(2, buckets.Count);
         Assert.Equal(from, buckets[0].BucketStart);
         Assert.Equal(1, buckets[0].Count);

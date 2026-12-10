@@ -7,7 +7,7 @@
     "rulesPath": "D:/DanaTadbir.SensorIngestion/data/Rules/rules.json",
     "alertCooldownMinutes": 5,
     "rejectedLineMaxLength": 80,
-    "timestampFormat": "yyyy-MM-dd'T'HH:mm:ss'Z'"
+    "timestampFormat": "yyyy-MM-dd'T'HH:mm:ss.fffffff'Z'"
   },
   "api": {
     "aggregateRoute": "/aggregate",

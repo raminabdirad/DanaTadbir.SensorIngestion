@@ -130,6 +130,32 @@ public sealed class SqliteRepo : ISensorRepo, IDisposable
         return readings;
     }
 
+    public IList<AlertEntity> GetAlerts()
+    {
+        using var command = _connection.CreateCommand();
+        command.CommandText =
+            """
+            SELECT rule_id, device_id, metric, start_ts, end_ts, peak
+            FROM alerts
+            ORDER BY start_ts, rule_id;
+            """;
+
+        var alerts = new List<AlertEntity>();
+        using var reader = command.ExecuteReader();
+        while (reader.Read())
+        {
+            alerts.Add(new AlertEntity(
+                reader.GetString(0),
+                reader.GetString(1),
+                reader.GetString(2),
+                Parse(reader.GetString(3)),
+                Parse(reader.GetString(4)),
+                decimal.Parse(reader.GetString(5), CultureInfo.InvariantCulture)));
+        }
+
+        return alerts;
+    }
+
     public int CountReadings() => Scalar("SELECT COUNT(*) FROM readings;");
 
     public int CountAlerts() => Scalar("SELECT COUNT(*) FROM alerts;");
@@ -194,8 +220,12 @@ public sealed class SqliteRepo : ISensorRepo, IDisposable
         command.Parameters.AddWithValue("$value", reading.Value.ToString(CultureInfo.InvariantCulture));
     }
 
+    // Fixed width, including fractional seconds, so a text comparison orders timestamps
+    // the same way event time does and two readings in the same second stay distinct.
+    private const string TimestampFormat = "yyyy-MM-dd'T'HH:mm:ss.fffffff'Z'";
+
     private static string Format(DateTimeOffset timestamp) =>
-        timestamp.ToUniversalTime().ToString("yyyy-MM-dd'T'HH:mm:ss'Z'", CultureInfo.InvariantCulture);
+        timestamp.ToUniversalTime().ToString(TimestampFormat, CultureInfo.InvariantCulture);
 
     private static DateTimeOffset Parse(string text) =>
         DateTimeOffset.Parse(text, CultureInfo.InvariantCulture, DateTimeStyles.RoundtripKind);

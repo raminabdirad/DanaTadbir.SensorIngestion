@@ -1,5 +1,7 @@
 using DT.SensorIngestion.Application.Processing;
+using DT.SensorIngestion.Cli;
 using DT.SensorIngestion.Domain.Operators;
+using DT.SensorIngestion.Infrastructure.Readings;
 using DT.SensorIngestion.Infrastructure.Repo;
 using DT.SensorIngestion.Infrastructure.Rules;
 using DT.SensorIngestion.Presentation.Common;
@@ -20,17 +22,14 @@ catch (Exception ex)
 static int Run(ConfigModel cfg)
 {
     var processing = cfg.Processing;
-    var lines = File.ReadAllLines(processing.ReadingsPath);
     var rules = RulesFileLoader.Load(processing.RulesPath);
 
     using var repo = new SqliteRepo(cfg.Database.FilePath);
-    var outcome = new ProcessReadingsUseCase(repo, OperatorFactory.Create()).Execute(
-        lines,
+    var report = new ProcessReadingsUseCase(repo, OperatorFactory.Create(), new ConsoleProcessLogger()).Execute(
+        new FileReadingSource(processing.ReadingsPath),
         rules,
         processing.AlertCooldown,
         new ProcessLogSettings(processing.RejectedLineMaxLength, processing.TimestampFormat));
-    foreach (var line in outcome.LogLines)
-        Console.WriteLine(line);
-    Console.WriteLine(ProcessReportFormatHelper.Format(outcome.Report));
+    Console.WriteLine(ProcessReportFormatHelper.Format(report));
     return 0;
 }

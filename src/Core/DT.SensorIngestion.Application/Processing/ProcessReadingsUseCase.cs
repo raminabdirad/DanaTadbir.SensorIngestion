@@ -11,19 +11,21 @@ public sealed class ProcessReadingsUseCase
 {
     readonly ISensorRepo _repo;
     readonly IEnumerable<IOperator> _operators;
+    readonly IProcessLogger _logger;
 
-    public ProcessReadingsUseCase(ISensorRepo repo, IEnumerable<IOperator> operators)
+    public ProcessReadingsUseCase(ISensorRepo repo, IEnumerable<IOperator> operators, IProcessLogger logger)
     {
         _repo = repo;
         _operators = operators;
+        _logger = logger;
     }
 
-    public ProcessOutcomeDto Execute(IList<string> lines, IList<RuleEntity> rules, TimeSpan alertCooldown, ProcessLogSettings logs)
+    public ProcessReportModel Execute(IReadingSource source, IList<RuleEntity> rules, TimeSpan alertCooldown, ProcessLogSettings logs)
     {
+        var lines = source.ReadLines();
         var parsed = 0;
         var invalid = 0;
         var valid = new List<ReadingEntity>();
-        var logLines = new List<string>();
 
         foreach (var line in lines)
         {
@@ -31,7 +33,7 @@ public sealed class ProcessReadingsUseCase
             if (!result.ParsedJson || result.Reading is null)
             {
                 invalid++;
-                logLines.Add($"WARN rejected: {result.Reason} line={Trim(line, logs.RejectedLineMaxLength)}");
+                _logger.Warning($"rejected: {result.Reason} line={Trim(line, logs.RejectedLineMaxLength)}");
                 if (result.ParsedJson)
                     parsed++;
                 continue;
@@ -51,22 +53,22 @@ public sealed class ProcessReadingsUseCase
 
         foreach (var episode in evaluation.QualifyingEpisodes)
         {
-            logLines.Add(
-                $"INFO sustained episode rule={episode.RuleId} device={episode.DeviceId} metric={episode.Metric} " +
+            _logger.Information(
+                $"sustained episode rule={episode.RuleId} device={episode.DeviceId} metric={episode.Metric} " +
                 $"start={Format(episode.StartTs, logs.TimestampFormat)} end={Format(episode.EndTs, logs.TimestampFormat)} " +
                 $"peak={episode.Peak.ToString(CultureInfo.InvariantCulture)}");
         }
 
         foreach (var alert in evaluation.Alerts)
         {
-            logLines.Add(
-                $"INFO alert raised rule={alert.RuleId} device={alert.DeviceId} metric={alert.Metric} " +
+            _logger.Information(
+                $"alert raised rule={alert.RuleId} device={alert.DeviceId} metric={alert.Metric} " +
                 $"start={Format(alert.StartTs, logs.TimestampFormat)} end={Format(alert.EndTs, logs.TimestampFormat)} " +
                 $"peak={alert.Peak.ToString(CultureInfo.InvariantCulture)}");
         }
 
         var acceptable = evaluation.Evaluations.Count(e => e.Acceptable);
-        var report = new ProcessReportModel(
+        return new ProcessReportModel(
             lines.Count,
             parsed,
             stored.Count,
@@ -78,8 +80,6 @@ public sealed class ProcessReadingsUseCase
             evaluation.Evaluations.Count - acceptable,
             evaluation.RuleViolations,
             evaluation.Alerts.Count);
-
-        return new ProcessOutcomeDto(report, logLines);
     }
 
     static string Trim(string line, int maxLength) => line.Length <= maxLength ? line : line[..maxLength];

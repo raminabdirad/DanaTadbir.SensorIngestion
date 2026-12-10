@@ -50,7 +50,7 @@ There is no port for the file system. The CLI reads `readings.jsonl` and asks `R
 ## SOLID
 
 - Each operator class handles one comparison or the sustained scan. The use cases orchestrate. `SqliteRepo` only persists.
-- A new operator is a new class registered in `OperatorFactory.Create`. `EvaluationEngine` looks operators up by name.
+- A new operator is a new class registered in `OperatorFactory.Create`. `EvaluationEngine` looks operators up by name. A new input source implements `IReadingSource`. A new aggregation implements `IAggregator`.
 - Point operators are interchangeable behind `IOperator.EvaluatePoint`. `SustainedAbove` is the stateful implementation of the same interface and is selected with `IsStateful`.
 - `ISensorRepo` only has the operations the use cases need. It is not `IRepository<T>`.
 - Use cases take `ISensorRepo`. `SqliteRepo` is constructed in the CLI and the API.
@@ -100,7 +100,7 @@ Classification still marks every strictly-above sample inside a qualifying episo
 
 ## Idempotency
 
-Readings use the primary key `(device_id, metric, ts, seq)` and `INSERT OR IGNORE` after within-file first-wins. Rule results and alerts are deleted and rewritten from the current file and rules on every `process`. Running the same file with the same rules does not add a second reading or a second alert. The printed counters describe that file, so they stay the same on the second run.
+Readings use the primary key `(device_id, metric, ts, seq)` and `INSERT OR IGNORE` after within-file first-wins. Timestamps are stored in UTC with a fixed seven fractional digits (`yyyy-MM-dd'T'HH:mm:ss.fffffff'Z'`), so a value the parser accepted with fractional seconds is not truncated and a text comparison still follows event time. Rule results and alerts are deleted and rewritten from the current file and rules on every `process`. Running the same file with the same rules does not add a second reading or a second alert. The printed counters describe that file, so they stay the same on the second run.
 
 On `data/Readings/readings.jsonl` with `data/Rules/rules.json` the report is:
 

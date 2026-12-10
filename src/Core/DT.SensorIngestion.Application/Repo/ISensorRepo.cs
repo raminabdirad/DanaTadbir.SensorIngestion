@@ -14,6 +14,8 @@ public interface ISensorRepo
 
     IList<ReadingEntity> GetAcceptableReadings(string deviceId, string metric, DateTimeOffset from, DateTimeOffset to);
 
+    IList<AlertEntity> GetAlerts();
+
     int CountReadings();
 
     int CountAlerts();

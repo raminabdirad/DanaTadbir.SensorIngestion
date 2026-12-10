@@ -1,4 +1,6 @@
 using DT.SensorIngestion.Application.Aggregation;
+using DT.SensorIngestion.Application.Processing;
+using DT.SensorIngestion.Domain.Aggregation;
 using DT.SensorIngestion.Domain.Rules;
 using DT.SensorIngestion.Infrastructure.Rules;
 using DT.SensorIngestion.Infrastructure.Repo;
@@ -28,8 +30,8 @@ public class PipelineTests
             using (var repo = new SqliteRepo(db))
             {
                 var first = ProcessRunnerHelper.Run(repo, lines, rules);
-                Assert.Equal(2, first.Report.StoredReadings);
-                Assert.Equal(1, first.Report.DuplicatesRemoved);
+                Assert.Equal(2, first.StoredReadings);
+                Assert.Equal(1, first.DuplicatesRemoved);
                 Assert.Equal(2, repo.CountReadings());
                 Assert.Equal(0, repo.CountAlerts());
             }
@@ -37,7 +39,7 @@ public class PipelineTests
             using (var repo = new SqliteRepo(db))
             {
                 var second = ProcessRunnerHelper.Run(repo, lines, rules);
-                Assert.Equal(2, second.Report.StoredReadings);
+                Assert.Equal(2, second.StoredReadings);
                 Assert.Equal(2, repo.CountReadings());
                 var kept = repo.GetAcceptableReadings("PUMP-02", "temperature", DateTimeOffset.Parse("2025-06-01T08:26:00Z"), DateTimeOffset.Parse("2025-06-01T08:26:10Z"));
                 Assert.Equal(74.851m, Assert.Single(kept).Value);
@@ -68,7 +70,7 @@ public class PipelineTests
         {
             using var repo = new SqliteRepo(db);
             ProcessRunnerHelper.Run(repo, lines, rules);
-            var buckets = new AggregateReadingsUseCase(repo).Execute(
+            var buckets = new AggregateReadingsUseCase(repo, new TimeBucketAggregator()).Execute(
                 "FAN-03",
                 "temperature",
                 DateTimeOffset.Parse("2025-06-01T08:13:00Z"),
@@ -97,8 +99,7 @@ public class PipelineTests
         try
         {
             using var repo = new SqliteRepo(db);
-            var outcome = ProcessRunnerHelper.Run(repo, lines, rules);
-            var report = outcome.Report;
+            var report = ProcessRunnerHelper.Run(repo, lines, rules);
 
             Assert.Equal(2150, report.TotalLinesRead);
             Assert.Equal(2149, report.ParsedReadings);
@@ -115,7 +116,7 @@ public class PipelineTests
             Assert.Equal(0, repo.CountAlerts());
 
             var second = ProcessRunnerHelper.Run(repo, lines, rules);
-            Assert.Equal(report, second.Report);
+            Assert.Equal(report, second);
             Assert.Equal(2103, repo.CountReadings());
             Assert.Equal(0, repo.CountAlerts());
         }
@@ -124,5 +125,131 @@ public class PipelineTests
             if (File.Exists(db))
                 File.Delete(db);
         }
+    }
+
+    [Fact]
+    public void A_sustained_alert_is_stored_and_read_back()
+    {
+        var db = TempDb();
+        try
+        {
+            using var repo = new SqliteRepo(db);
+            var report = ProcessRunnerHelper.Run(repo, SustainedLines(), SustainedRule());
+
+            Assert.Equal(1, report.AlertsGenerated);
+            var alert = Assert.Single(repo.GetAlerts());
+            Assert.Equal("overheating", alert.RuleId);
+            Assert.Equal("PUMP-01", alert.DeviceId);
+            Assert.Equal("temperature", alert.Metric);
+            Assert.Equal(Utc("2025-06-01T08:00:00Z"), alert.StartTs);
+            Assert.Equal(Utc("2025-06-01T08:00:40Z"), alert.EndTs);
+            Assert.Equal(95m, alert.Peak);
+        }
+        finally
+        {
+            File.Delete(db);
+        }
+    }
+
+    [Fact]
+    public void Second_process_does_not_store_a_second_copy_of_an_alert()
+    {
+        var db = TempDb();
+        try
+        {
+            using (var repo = new SqliteRepo(db))
+                ProcessRunnerHelper.Run(repo, SustainedLines(), SustainedRule());
+
+            using var again = new SqliteRepo(db);
+            var report = ProcessRunnerHelper.Run(again, SustainedLines(), SustainedRule());
+
+            Assert.Equal(1, report.AlertsGenerated);
+            var alert = Assert.Single(again.GetAlerts());
+            Assert.Equal(95m, alert.Peak);
+            Assert.Equal(Utc("2025-06-01T08:00:00Z"), alert.StartTs);
+        }
+        finally
+        {
+            File.Delete(db);
+        }
+    }
+
+    [Fact]
+    public void Fractional_seconds_survive_a_round_trip_and_stay_distinct()
+    {
+        var db = TempDb();
+        var lines = new[]
+        {
+            "{\"deviceId\":\"PUMP-01\",\"metric\":\"pressure\",\"ts\":\"2025-06-01T08:00:00.1000000Z\",\"value\":1.5,\"seq\":1}",
+            "{\"deviceId\":\"PUMP-01\",\"metric\":\"pressure\",\"ts\":\"2025-06-01T08:00:00.9000000Z\",\"value\":2.5,\"seq\":1}"
+        };
+
+        try
+        {
+            using var repo = new SqliteRepo(db);
+            var report = ProcessRunnerHelper.Run(repo, lines, []);
+
+            Assert.Equal(2, report.StoredReadings);
+            Assert.Equal(2, repo.CountReadings());
+            var stored = repo.GetAcceptableReadings(
+                "PUMP-01",
+                "pressure",
+                Utc("2025-06-01T08:00:00Z"),
+                Utc("2025-06-01T08:00:01Z"));
+            Assert.Equal(
+                [Utc("2025-06-01T08:00:00.1000000Z"), Utc("2025-06-01T08:00:00.9000000Z")],
+                stored.Select(r => r.Timestamp));
+        }
+        finally
+        {
+            File.Delete(db);
+        }
+    }
+
+    [Fact]
+    public void A_rejected_line_is_reported_through_the_logger()
+    {
+        var db = TempDb();
+        var logger = new RecordingProcessLogger();
+        try
+        {
+            using var repo = new SqliteRepo(db);
+            ProcessRunnerHelper.Run(repo, ["not json"], [], logger);
+
+            var warning = Assert.Single(logger.WarningMessages);
+            Assert.Contains("Malformed JSON.", warning);
+            Assert.Empty(logger.InformationMessages);
+        }
+        finally
+        {
+            File.Delete(db);
+        }
+    }
+
+    private static string TempDb() => Path.Combine(Path.GetTempPath(), $"sensor-{Guid.NewGuid():N}.db");
+
+    private static DateTimeOffset Utc(string text) => DateTimeOffset.Parse(text);
+
+    private static IList<RuleEntity> SustainedRule() =>
+    [
+        new RuleEntity("overheating", "Overheating", true, "temperature", "PUMP-01", "SustainedAbove", 80m, null, null, 30)
+    ];
+
+    private static IList<string> SustainedLines() =>
+    [
+        "{\"deviceId\":\"PUMP-01\",\"metric\":\"temperature\",\"ts\":\"2025-06-01T08:00:40Z\",\"value\":70,\"seq\":3}",
+        "{\"deviceId\":\"PUMP-01\",\"metric\":\"temperature\",\"ts\":\"2025-06-01T08:00:00Z\",\"value\":90,\"seq\":1}",
+        "{\"deviceId\":\"PUMP-01\",\"metric\":\"temperature\",\"ts\":\"2025-06-01T08:00:20Z\",\"value\":95,\"seq\":2}"
+    ];
+
+    private sealed class RecordingProcessLogger : IProcessLogger
+    {
+        public List<string> InformationMessages { get; } = [];
+
+        public List<string> WarningMessages { get; } = [];
+
+        public void Information(string message) => InformationMessages.Add(message);
+
+        public void Warning(string message) => WarningMessages.Add(message);
     }
 }

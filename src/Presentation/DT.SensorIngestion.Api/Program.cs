@@ -1,5 +1,6 @@
 using System.Globalization;
 using DT.SensorIngestion.Application.Aggregation;
+using DT.SensorIngestion.Domain.Aggregation;
 using DT.SensorIngestion.Domain.Readings;
 using DT.SensorIngestion.Infrastructure.Repo;
 using DT.SensorIngestion.Presentation.Common;
@@ -27,7 +28,7 @@ app.MapGet(api.AggregateRoute, (HttpRequest request) =>
 
     // "Database:FilePath" is host configuration (environment variable, command line, or test host), not a request parameter.
     using var repo = new SqliteRepo(app.Configuration["Database:FilePath"] ?? settings.Database.FilePath);
-    var buckets = new AggregateReadingsUseCase(repo).Execute(deviceId, metric, from, to, bucketSeconds);
+    var buckets = new AggregateReadingsUseCase(repo, new TimeBucketAggregator()).Execute(deviceId, metric, from, to, bucketSeconds);
     return Results.Json(buckets.Select(bucket => new
     {
         start = bucket.BucketStart,

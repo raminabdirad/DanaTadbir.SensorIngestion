@@ -6,10 +6,12 @@ namespace DT.SensorIngestion.Application.Aggregation;
 public sealed class AggregateReadingsUseCase
 {
     private readonly ISensorRepo _repo;
+    private readonly IAggregator _aggregator;
 
-    public AggregateReadingsUseCase(ISensorRepo repo)
+    public AggregateReadingsUseCase(ISensorRepo repo, IAggregator aggregator)
     {
         _repo = repo;
+        _aggregator = aggregator;
     }
 
     /// <summary>
@@ -34,7 +36,7 @@ public sealed class AggregateReadingsUseCase
 
         var start = from ?? readings[0].Timestamp;
         var end = to ?? EndOfBucketHolding(readings[^1].Timestamp, start, bucketSeconds);
-        return AggregationHelper.Bucket(readings, start, end, bucketSeconds);
+        return _aggregator.Aggregate(readings, start, end, bucketSeconds);
     }
 
     private static DateTimeOffset EndOfBucketHolding(DateTimeOffset last, DateTimeOffset start, int bucketSeconds)
