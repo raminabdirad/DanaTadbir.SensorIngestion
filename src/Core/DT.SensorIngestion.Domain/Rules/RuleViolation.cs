@@ -1,11 +1,13 @@
-namespace DT.SensorIngestion.Domain;
+using DT.SensorIngestion.Domain.Readings;
+
+namespace DT.SensorIngestion.Domain.Rules;
 
 public sealed record RuleViolation(string RuleId, string Reason);
 
 public sealed record ReadingEvaluation(
     Reading Reading,
     bool Acceptable,
-    IReadOnlyList<RuleViolation> Violations);
+    IList<RuleViolation> Violations);
 
 public sealed record SustainedEpisode(
     string RuleId,
@@ -14,4 +16,4 @@ public sealed record SustainedEpisode(
     DateTimeOffset StartTs,
     DateTimeOffset EndTs,
     decimal Peak,
-    IReadOnlyList<Reading> AboveReadings);
+    IList<Reading> AboveReadings);

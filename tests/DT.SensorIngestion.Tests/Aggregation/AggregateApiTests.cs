@@ -1,17 +1,17 @@
 using System.Net;
 using System.Text.Json;
-using DT.SensorIngestion.Application;
-using DT.SensorIngestion.Domain;
-using DT.SensorIngestion.Infrastructure;
+using DT.SensorIngestion.Domain.Rules;
+using DT.SensorIngestion.Infrastructure.Storage;
+using DT.SensorIngestion.Tests.Processing;
 using Microsoft.AspNetCore.Mvc.Testing;
 
-namespace DT.SensorIngestion.Tests;
+namespace DT.SensorIngestion.Tests.Aggregation;
 
-public class AggregateApiTests : IClassFixture<WebApplicationFactory<Program>>
+public class AggregateApiTests : IClassFixture<WebApplicationFactory<Api.Program>>
 {
     private readonly HttpClient _client;
 
-    public AggregateApiTests(WebApplicationFactory<Program> factory)
+    public AggregateApiTests(WebApplicationFactory<Api.Program> factory)
     {
         _client = factory.CreateClient();
     }

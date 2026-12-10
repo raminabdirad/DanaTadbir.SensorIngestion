@@ -1,7 +1,7 @@
 using System.Globalization;
 using System.Text.Json;
 
-namespace DT.SensorIngestion.Domain;
+namespace DT.SensorIngestion.Domain.Readings;
 
 public readonly record struct LineParse(bool ParsedJson, Reading? Reading, string? Reason);
 

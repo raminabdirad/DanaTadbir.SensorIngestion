@@ -1,4 +1,7 @@
-namespace DT.SensorIngestion.Domain;
+using DT.SensorIngestion.Domain.Readings;
+using DT.SensorIngestion.Domain.Rules;
+
+namespace DT.SensorIngestion.Domain.Operators;
 
 /// <summary>
 /// Event-time scan. Episode starts at the first sample strictly above the threshold
@@ -10,7 +13,7 @@ public sealed class SustainedAboveOperator : IOperator
     public string Name => "SustainedAbove";
     public bool IsStateful => true;
 
-    public IReadOnlyList<SustainedEpisode> EvaluateSeries(Rule rule, IReadOnlyList<Reading> orderedSeries)
+    public IEnumerable<SustainedEpisode> EvaluateSeries(Rule rule, IEnumerable<Reading> orderedSeries)
     {
         if (rule.Threshold is null || rule.DurationSeconds is null)
             throw new InvalidOperationException($"Rule '{rule.Id}' requires threshold and durationSeconds.");

@@ -1,9 +1,11 @@
-namespace DT.SensorIngestion.Domain;
+using DT.SensorIngestion.Domain.Readings;
+
+namespace DT.SensorIngestion.Domain.Aggregation;
 
 public static class Aggregator
 {
-    public static IReadOnlyList<AggregateBucket> Bucket(
-        IReadOnlyList<Reading> acceptable,
+    public static IList<AggregateBucket> Bucket(
+        IList<Reading> acceptable,
         DateTimeOffset from,
         DateTimeOffset to,
         int bucketSeconds)

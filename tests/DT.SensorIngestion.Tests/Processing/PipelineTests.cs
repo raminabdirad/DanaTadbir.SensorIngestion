@@ -1,8 +1,9 @@
-using DT.SensorIngestion.Application;
-using DT.SensorIngestion.Domain;
-using DT.SensorIngestion.Infrastructure;
+using DT.SensorIngestion.Application.Aggregation;
+using DT.SensorIngestion.Domain.Rules;
+using DT.SensorIngestion.Infrastructure.Rules;
+using DT.SensorIngestion.Infrastructure.Storage;
 
-namespace DT.SensorIngestion.Tests;
+namespace DT.SensorIngestion.Tests.Processing;
 
 public class PipelineTests
 {

@@ -1,8 +1,8 @@
-namespace DT.SensorIngestion.Domain;
+namespace DT.SensorIngestion.Domain.Operators;
 
 public static class OperatorSet
 {
-    public static IReadOnlyList<IOperator> Create() =>
+    public static IEnumerable<IOperator> Create() =>
     [
         new GreaterThanOperator(),
         new GreaterThanOrEqualOperator(),

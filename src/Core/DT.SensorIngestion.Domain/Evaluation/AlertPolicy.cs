@@ -1,8 +1,10 @@
-namespace DT.SensorIngestion.Domain;
+using DT.SensorIngestion.Domain.Rules;
+
+namespace DT.SensorIngestion.Domain.Evaluation;
 
 public static class AlertPolicy
 {
-    public static IReadOnlyList<Alert> Select(IReadOnlyList<SustainedEpisode> episodes, TimeSpan cooldown)
+    public static IList<Alert> Select(IEnumerable<SustainedEpisode> episodes, TimeSpan cooldown)
     {
         var alerts = new List<Alert>();
         foreach (var group in episodes.GroupBy(e => (e.RuleId, e.DeviceId, e.Metric)))

@@ -1,10 +1,12 @@
 using System.Globalization;
 using System.Text.Json;
-using DT.SensorIngestion.Application;
-using DT.SensorIngestion.Domain;
+using DT.SensorIngestion.Application.Storage;
+using DT.SensorIngestion.Domain.Evaluation;
+using DT.SensorIngestion.Domain.Readings;
+using DT.SensorIngestion.Domain.Rules;
 using Microsoft.Data.Sqlite;
 
-namespace DT.SensorIngestion.Infrastructure;
+namespace DT.SensorIngestion.Infrastructure.Storage;
 
 public sealed class SqliteStore : ISensorStore, IDisposable
 {
@@ -33,7 +35,7 @@ public sealed class SqliteStore : ISensorStore, IDisposable
         return command.ExecuteNonQuery() == 1;
     }
 
-    public void ReplaceRuleResults(IReadOnlyList<ReadingEvaluation> evaluations)
+    public void ReplaceRuleResults(IEnumerable<ReadingEvaluation> evaluations)
     {
         using var transaction = _connection.BeginTransaction();
         using (var delete = _connection.CreateCommand())
@@ -61,7 +63,7 @@ public sealed class SqliteStore : ISensorStore, IDisposable
         transaction.Commit();
     }
 
-    public void ReplaceAlerts(IReadOnlyList<Alert> alerts)
+    public void ReplaceAlerts(IEnumerable<Alert> alerts)
     {
         using var transaction = _connection.BeginTransaction();
         using (var delete = _connection.CreateCommand())
@@ -92,7 +94,7 @@ public sealed class SqliteStore : ISensorStore, IDisposable
         transaction.Commit();
     }
 
-    public IReadOnlyList<Reading> GetAcceptableReadings(string deviceId, string metric, DateTimeOffset from, DateTimeOffset to)
+    public IList<Reading> GetAcceptableReadings(string deviceId, string metric, DateTimeOffset from, DateTimeOffset to)
     {
         using var command = _connection.CreateCommand();
         command.CommandText =

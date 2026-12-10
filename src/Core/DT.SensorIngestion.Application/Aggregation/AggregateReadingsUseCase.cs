@@ -1,6 +1,7 @@
-using DT.SensorIngestion.Domain;
+using DT.SensorIngestion.Application.Storage;
+using DT.SensorIngestion.Domain.Aggregation;
 
-namespace DT.SensorIngestion.Application;
+namespace DT.SensorIngestion.Application.Aggregation;
 
 public sealed class AggregateReadingsUseCase
 {
@@ -11,7 +12,7 @@ public sealed class AggregateReadingsUseCase
         _store = store;
     }
 
-    public IReadOnlyList<AggregateBucket> Execute(
+    public IList<AggregateBucket> Execute(
         string deviceId,
         string metric,
         DateTimeOffset from,

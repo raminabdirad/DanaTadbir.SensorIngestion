@@ -1,7 +1,12 @@
 ﻿using DT.SensorIngestion.Application;
+using DT.SensorIngestion.Application.Processing;
 using DT.SensorIngestion.Cli;
+using DT.SensorIngestion.Cli.Process;
 using DT.SensorIngestion.Domain;
+using DT.SensorIngestion.Domain.Operators;
 using DT.SensorIngestion.Infrastructure;
+using DT.SensorIngestion.Infrastructure.Rules;
+using DT.SensorIngestion.Infrastructure.Storage;
 using DT.SensorIngestion.Presentation.Common;
 
 try

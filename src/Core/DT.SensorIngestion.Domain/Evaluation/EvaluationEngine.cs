@@ -1,20 +1,23 @@
 using System.Globalization;
+using DT.SensorIngestion.Domain.Operators;
+using DT.SensorIngestion.Domain.Readings;
+using DT.SensorIngestion.Domain.Rules;
 
-namespace DT.SensorIngestion.Domain;
+namespace DT.SensorIngestion.Domain.Evaluation;
 
 public sealed record EvaluationOutcome(
-    IReadOnlyList<ReadingEvaluation> Evaluations,
-    IReadOnlyList<SustainedEpisode> QualifyingEpisodes,
-    IReadOnlyList<Alert> Alerts,
+    IList<ReadingEvaluation> Evaluations,
+    IList<SustainedEpisode> QualifyingEpisodes,
+    IList<Alert> Alerts,
     int RuleEvaluationsPerformed,
     int RuleViolations);
 
 public static class EvaluationEngine
 {
     public static EvaluationOutcome Evaluate(
-        IReadOnlyList<Reading> readings,
-        IReadOnlyList<Rule> rules,
-        IReadOnlyList<IOperator> operators,
+        IList<Reading> readings,
+        IList<Rule> rules,
+        IEnumerable<IOperator> operators,
         TimeSpan cooldown)
     {
         var byName = operators.ToDictionary(o => o.Name, StringComparer.Ordinal);
@@ -26,7 +29,7 @@ public static class EvaluationEngine
             var list = new List<RuleViolation>();
             foreach (var rule in rules)
             {
-                if (!RuleApplicability.Applies(rule, reading))
+                if (!RuleApplicability.CanBeApplied(rule, reading))
                     continue;
                 if (!byName.TryGetValue(rule.Operator, out var op) || op.IsStateful)
                     continue;
@@ -46,7 +49,7 @@ public static class EvaluationEngine
             var ordered = series.OrderBy(r => r.Timestamp).ThenBy(r => r.Seq).ToList();
             foreach (var rule in rules)
             {
-                if (!RuleApplicability.AppliesToSeries(rule, series.Key.DeviceId, series.Key.Metric))
+                if (!RuleApplicability.CanBeApplied(rule, series.Key.DeviceId, series.Key.Metric))
                     continue;
                 if (!byName.TryGetValue(rule.Operator, out var op) || !op.IsStateful)
                     continue;
@@ -74,8 +77,8 @@ public static class EvaluationEngine
         var results = readings
             .Select(reading =>
             {
-                var violations = pointViolations.TryGetValue(reading.Key, out var list)
-                    ? (IReadOnlyList<RuleViolation>)list
+                IList<RuleViolation> violations = pointViolations.TryGetValue(reading.Key, out var list)
+                    ? list
                     : [];
                 return new ReadingEvaluation(reading, violations.Count == 0, violations);
             })

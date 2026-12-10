@@ -1,4 +1,4 @@
-namespace DT.SensorIngestion.Domain;
+namespace DT.SensorIngestion.Domain.Evaluation;
 
 public sealed record ProcessingReport(
     int TotalLinesRead,

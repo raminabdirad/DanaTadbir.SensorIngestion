@@ -1,16 +1,18 @@
-using DT.SensorIngestion.Domain;
+using DT.SensorIngestion.Domain.Evaluation;
+using DT.SensorIngestion.Domain.Readings;
+using DT.SensorIngestion.Domain.Rules;
 
-namespace DT.SensorIngestion.Application;
+namespace DT.SensorIngestion.Application.Storage;
 
 public interface ISensorStore
 {
     bool TryInsertReading(Reading reading);
 
-    void ReplaceRuleResults(IReadOnlyList<ReadingEvaluation> evaluations);
+    void ReplaceRuleResults(IEnumerable<ReadingEvaluation> evaluations);
 
-    void ReplaceAlerts(IReadOnlyList<Alert> alerts);
+    void ReplaceAlerts(IEnumerable<Alert> alerts);
 
-    IReadOnlyList<Reading> GetAcceptableReadings(string deviceId, string metric, DateTimeOffset from, DateTimeOffset to);
+    IList<Reading> GetAcceptableReadings(string deviceId, string metric, DateTimeOffset from, DateTimeOffset to);
 
     int CountReadings();
 

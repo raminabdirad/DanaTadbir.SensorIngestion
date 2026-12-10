@@ -1,20 +1,24 @@
 using System.Globalization;
-using DT.SensorIngestion.Domain;
+using DT.SensorIngestion.Application.Storage;
+using DT.SensorIngestion.Domain.Evaluation;
+using DT.SensorIngestion.Domain.Operators;
+using DT.SensorIngestion.Domain.Readings;
+using DT.SensorIngestion.Domain.Rules;
 
-namespace DT.SensorIngestion.Application;
+namespace DT.SensorIngestion.Application.Processing;
 
 public sealed class ProcessReadingsUseCase
 {
     readonly ISensorStore _store;
-    readonly IReadOnlyList<IOperator> _operators;
+    readonly IEnumerable<IOperator> _operators;
 
-    public ProcessReadingsUseCase(ISensorStore store, IReadOnlyList<IOperator> operators)
+    public ProcessReadingsUseCase(ISensorStore store, IEnumerable<IOperator> operators)
     {
         _store = store;
         _operators = operators;
     }
 
-    public ProcessOutcome Execute(IReadOnlyList<string> lines, IReadOnlyList<Rule> rules, TimeSpan alertCooldown, ProcessLogSettings logs)
+    public ProcessOutcome Execute(IList<string> lines, IList<Rule> rules, TimeSpan alertCooldown, ProcessLogSettings logs)
     {
         var parsed = 0;
         var invalid = 0;

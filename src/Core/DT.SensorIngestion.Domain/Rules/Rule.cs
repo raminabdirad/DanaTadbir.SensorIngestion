@@ -1,4 +1,4 @@
-namespace DT.SensorIngestion.Domain;
+namespace DT.SensorIngestion.Domain.Rules;
 
 public sealed record Rule(
     string Id,

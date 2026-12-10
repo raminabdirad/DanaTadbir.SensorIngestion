@@ -1,7 +1,7 @@
 using System.Globalization;
-using DT.SensorIngestion.Application;
-using DT.SensorIngestion.Domain;
-using DT.SensorIngestion.Infrastructure;
+using DT.SensorIngestion.Application.Aggregation;
+using DT.SensorIngestion.Domain.Readings;
+using DT.SensorIngestion.Infrastructure.Storage;
 using DT.SensorIngestion.Presentation.Common;
 
 var settings = AppSettings.Load();
@@ -61,4 +61,6 @@ bool TryRequired(IQueryCollection query, string name, out string value, out stri
     return false;
 }
 
+namespace DT.SensorIngestion.Api {
 public partial class Program;
+}

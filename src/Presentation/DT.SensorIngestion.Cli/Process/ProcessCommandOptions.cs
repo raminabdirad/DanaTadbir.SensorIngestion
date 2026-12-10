@@ -1,6 +1,6 @@
 using DT.SensorIngestion.Presentation.Common;
 
-namespace DT.SensorIngestion.Cli;
+namespace DT.SensorIngestion.Cli.Process;
 
 internal sealed class ProcessCommandOptions
 {

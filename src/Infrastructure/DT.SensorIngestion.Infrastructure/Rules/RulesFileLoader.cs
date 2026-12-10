@@ -1,7 +1,7 @@
 using System.Text.Json;
-using DT.SensorIngestion.Domain;
+using DT.SensorIngestion.Domain.Rules;
 
-namespace DT.SensorIngestion.Infrastructure;
+namespace DT.SensorIngestion.Infrastructure.Rules;
 
 public static class RulesFileLoader
 {
@@ -11,7 +11,7 @@ public static class RulesFileLoader
         PropertyNameCaseInsensitive = true
     };
 
-    public static IReadOnlyList<Rule> Load(string path)
+    public static IList<Rule> Load(string path)
     {
         var json = File.ReadAllText(path);
         var items = JsonSerializer.Deserialize<List<RuleDto>>(json, Options)

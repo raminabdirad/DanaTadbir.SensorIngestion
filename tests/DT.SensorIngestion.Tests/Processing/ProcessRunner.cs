@@ -1,13 +1,14 @@
-using DT.SensorIngestion.Application;
-using DT.SensorIngestion.Domain;
-using DT.SensorIngestion.Infrastructure;
+using DT.SensorIngestion.Application.Processing;
+using DT.SensorIngestion.Domain.Operators;
+using DT.SensorIngestion.Domain.Rules;
+using DT.SensorIngestion.Infrastructure.Storage;
 using DT.SensorIngestion.Presentation.Common;
 
-namespace DT.SensorIngestion.Tests;
+namespace DT.SensorIngestion.Tests.Processing;
 
 internal static class ProcessRunner
 {
-    public static ProcessOutcome Run(SqliteStore store, IReadOnlyList<string> lines, IReadOnlyList<Rule> rules)
+    public static ProcessOutcome Run(SqliteStore store, IList<string> lines, IList<Rule> rules)
     {
         var processing = AppSettings.Load().Processing;
         return new ProcessReadingsUseCase(store, OperatorSet.Create()).Execute(

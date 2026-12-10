@@ -1,4 +1,7 @@
-namespace DT.SensorIngestion.Domain;
+using DT.SensorIngestion.Domain.Readings;
+using DT.SensorIngestion.Domain.Rules;
+
+namespace DT.SensorIngestion.Domain.Operators;
 
 /// <summary>
 /// Extension point required by the task: a new operator is a new implementation
@@ -14,6 +17,6 @@ public interface IOperator
 
     RuleViolation? EvaluatePoint(Rule rule, Reading reading) => null;
 
-    IReadOnlyList<SustainedEpisode> EvaluateSeries(Rule rule, IReadOnlyList<Reading> orderedSeries) =>
-        Array.Empty<SustainedEpisode>();
+    IEnumerable<SustainedEpisode> EvaluateSeries(Rule rule, IEnumerable<Reading> orderedSeries) =>
+        [];
 }

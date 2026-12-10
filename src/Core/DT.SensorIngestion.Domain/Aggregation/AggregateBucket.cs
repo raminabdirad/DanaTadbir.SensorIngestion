@@ -1,4 +1,4 @@
-namespace DT.SensorIngestion.Domain;
+namespace DT.SensorIngestion.Domain.Aggregation;
 
 public sealed record AggregateBucket(
     DateTimeOffset BucketStart,

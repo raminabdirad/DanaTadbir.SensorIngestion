@@ -1,10 +1,14 @@
-using DT.SensorIngestion.Domain;
+using DT.SensorIngestion.Domain.Aggregation;
+using DT.SensorIngestion.Domain.Evaluation;
+using DT.SensorIngestion.Domain.Operators;
+using DT.SensorIngestion.Domain.Readings;
+using DT.SensorIngestion.Domain.Rules;
 
-namespace DT.SensorIngestion.Tests;
+namespace DT.SensorIngestion.Tests.Domain;
 
 public class DomainTests
 {
-    private static readonly IReadOnlyList<IOperator> Operators = OperatorSet.Create();
+    private static readonly IEnumerable<IOperator> Operators = OperatorSet.Create();
     private static readonly TimeSpan Cooldown = TimeSpan.FromMinutes(5);
 
     [Fact]
