@@ -13,7 +13,7 @@ dotnet run --project src/Presentation/DT.SensorIngestion.Api
 GET http://localhost:5080/aggregate?device=FAN-03&metric=temperature&from=2025-06-01T08:13:00Z&to=2025-06-01T08:14:00Z&bucketSeconds=60
 ```
 
-The database path comes from `database.filePath` in `src/Presentation/DT.SensorIngestion.Presentation.Common/appsettings.json` (`data/sensor.db`, resolved from the repository root). It is optional on both sides: pass `--db` to the CLI or `&db=` to the API to use another file.
+The database path comes from `database.filePath` in `src/Presentation/DT.SensorIngestion.Presentation.Common/configRegistry.json` (`data/sensor.db`, resolved from the repository root). It is optional on both sides: pass `--db` to the CLI or `&db=` to the API to use another file.
 
 ```text
 dotnet test
@@ -28,7 +28,7 @@ Requires the .NET 8 SDK.
 | `src/Core` | `DT.SensorIngestion.Domain` | Readings, rules, operators, classification, aggregation. No I/O. |
 | `src/Core` | `DT.SensorIngestion.Application` | `ProcessReadingsUseCase`, `AggregateReadingsUseCase`, and `ISensorStore`. |
 | `src/Infrastructure` | `DT.SensorIngestion.Infrastructure` | `SqliteStore` (`Microsoft.Data.Sqlite` only) and the rules file loader. |
-| `src/Presentation` | `DT.SensorIngestion.Presentation.Common` | `appsettings.json` and its typed settings: the database path plus every command name, flag, route, query parameter, and message the CLI and the API use. |
+| `src/Presentation` | `DT.SensorIngestion.Presentation.Common` | `configRegistry.json` and its typed settings: the database path, the alert cooldown, and every command name, flag, route, and query parameter the CLI and the API use. Messages and log lines are written in code. |
 | `src/Presentation` | `DT.SensorIngestion.Cli` | Composition root for `process`. |
 | `src/Presentation` | `DT.SensorIngestion.Api` | `GET /aggregate`. Composition root for queries. |
 | `tests` | `DT.SensorIngestion.Tests` | xUnit. |

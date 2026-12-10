@@ -5,7 +5,7 @@ namespace DT.SensorIngestion.Tests.Presentation;
 public class AppSettingsTests
 {
     [Fact]
-    public void Shipped_appsettings_loads_with_every_required_value()
+    public void Shipped_config_registry_loads_with_every_required_value()
     {
         var settings = AppSettings.Load();
 

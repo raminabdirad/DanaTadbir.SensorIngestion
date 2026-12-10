@@ -31,7 +31,7 @@ public sealed class ProcessReadingsUseCase
             if (!result.ParsedJson || result.Reading is null)
             {
                 invalid++;
-                logLines.Add(string.Format(logs.RejectedLog, result.Reason, Trim(line, logs.RejectedLineMaxLength)));
+                logLines.Add($"WARN rejected: {result.Reason} line={Trim(line, logs.RejectedLineMaxLength)}");
                 if (result.ParsedJson)
                     parsed++;
                 continue;
@@ -51,26 +51,18 @@ public sealed class ProcessReadingsUseCase
 
         foreach (var episode in evaluation.QualifyingEpisodes)
         {
-            logLines.Add(string.Format(
-                logs.EpisodeLog,
-                episode.RuleId,
-                episode.DeviceId,
-                episode.Metric,
-                Format(episode.StartTs, logs.TimestampFormat),
-                Format(episode.EndTs, logs.TimestampFormat),
-                episode.Peak.ToString(CultureInfo.InvariantCulture)));
+            logLines.Add(
+                $"INFO sustained episode rule={episode.RuleId} device={episode.DeviceId} metric={episode.Metric} " +
+                $"start={Format(episode.StartTs, logs.TimestampFormat)} end={Format(episode.EndTs, logs.TimestampFormat)} " +
+                $"peak={episode.Peak.ToString(CultureInfo.InvariantCulture)}");
         }
 
         foreach (var alert in evaluation.Alerts)
         {
-            logLines.Add(string.Format(
-                logs.AlertLog,
-                alert.RuleId,
-                alert.DeviceId,
-                alert.Metric,
-                Format(alert.StartTs, logs.TimestampFormat),
-                Format(alert.EndTs, logs.TimestampFormat),
-                alert.Peak.ToString(CultureInfo.InvariantCulture)));
+            logLines.Add(
+                $"INFO alert raised rule={alert.RuleId} device={alert.DeviceId} metric={alert.Metric} " +
+                $"start={Format(alert.StartTs, logs.TimestampFormat)} end={Format(alert.EndTs, logs.TimestampFormat)} " +
+                $"peak={alert.Peak.ToString(CultureInfo.InvariantCulture)}");
         }
 
         var acceptable = evaluation.Evaluations.Count(e => e.Acceptable);

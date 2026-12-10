@@ -21,13 +21,13 @@ app.MapGet(api.AggregateRoute, (HttpRequest request) =>
         return BadRequest(error);
 
     if (!ReadingParser.TryParseUtc(fromText, out var from))
-        return BadRequest(string.Format(api.InvalidTimestampMessage, fromText));
+        return BadRequest($"'{fromText}' is not an explicit UTC timestamp.");
 
     if (!ReadingParser.TryParseUtc(toText, out var to))
-        return BadRequest(string.Format(api.InvalidTimestampMessage, toText));
+        return BadRequest($"'{toText}' is not an explicit UTC timestamp.");
 
     if (!int.TryParse(bucketText, NumberStyles.Integer, CultureInfo.InvariantCulture, out var bucketSeconds) || bucketSeconds <= 0)
-        return BadRequest(string.Format(api.InvalidBucketSecondsMessage, api.BucketSecondsParameter));
+        return BadRequest($"{api.BucketSecondsParameter} must be a positive integer.");
 
     var databasePath = settings.Database.ResolvePath(query[api.DatabaseParameter].ToString().Trim());
 
@@ -57,7 +57,7 @@ bool TryRequired(IQueryCollection query, string name, out string value, out stri
         return true;
     }
 
-    error = string.Format(api.RequiredMessage, name);
+    error = $"{name} is required.";
     return false;
 }
 

@@ -15,11 +15,6 @@ internal static class ProcessRunnerHelper
             lines,
             rules,
             processing.AlertCooldown,
-            new ProcessLogSettings(
-                processing.RejectedLineMaxLength,
-                processing.TimestampFormat,
-                processing.RejectedLog,
-                processing.EpisodeLog,
-                processing.AlertLog));
+            new ProcessLogSettings(processing.RejectedLineMaxLength, processing.TimestampFormat));
     }
 }

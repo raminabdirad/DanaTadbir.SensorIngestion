@@ -43,12 +43,7 @@ static int Process(ProcessCommandOptions options, AppSettings settings)
         lines,
         rules,
         processing.AlertCooldown,
-        new ProcessLogSettings(
-            processing.RejectedLineMaxLength,
-            processing.TimestampFormat,
-            processing.RejectedLog,
-            processing.EpisodeLog,
-            processing.AlertLog));
+        new ProcessLogSettings(processing.RejectedLineMaxLength, processing.TimestampFormat));
     foreach (var line in outcome.LogLines)
         Console.WriteLine(line);
     Console.WriteLine(processing.FormatReport(outcome.Report));
@@ -57,6 +52,15 @@ static int Process(ProcessCommandOptions options, AppSettings settings)
 
 static int Unknown(CliSettings cli)
 {
-    Console.WriteLine(string.Join(Environment.NewLine, cli.Usage));
+    var flag = cli.FlagPrefix;
+    Console.WriteLine(string.Join(
+        Environment.NewLine,
+        "Please use the command as::",
+        "",
+        $"{cli.ProcessCommand} [{flag}{cli.ReadingsFlag} <readings.jsonl>] [{flag}{cli.RulesFlag} <rules.json>] [{flag}{cli.DatabaseFlag} <sensor.db>]",
+        "",
+        $"{flag}{cli.ReadingsFlag} : The path to the readings file.",
+        $"{flag}{cli.RulesFlag} : The path to the rules file.",
+        $"{flag}{cli.DatabaseFlag} : The path to the database file (Optional, default comes from configRegistry.json)"));
     return 1;
 }

@@ -4,7 +4,7 @@ namespace DT.SensorIngestion.Presentation.Common;
 
 public sealed class AppSettings
 {
-    private const string FileName = "appsettings.json";
+    private const string FileName = "configRegistry.json";
 
     private static readonly JsonSerializerOptions Options = new()
     {

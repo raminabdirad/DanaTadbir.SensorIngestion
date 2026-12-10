@@ -21,10 +21,10 @@ internal sealed class ProcessCommandOptions
         {
             var name = args[i];
             if (!name.StartsWith(settings.FlagPrefix, StringComparison.Ordinal))
-                throw new InvalidOperationException(string.Format(settings.UnexpectedArgumentMessage, name));
+                throw new InvalidOperationException($"Unexpected argument '{name}'.");
 
             if (i + 1 == args.Length)
-                throw new InvalidOperationException(string.Format(settings.MissingValueMessage, name));
+                throw new InvalidOperationException($"Missing value for {name}.");
 
             values[name[settings.FlagPrefix.Length..]] = args[i + 1];
         }
@@ -35,7 +35,7 @@ internal sealed class ProcessCommandOptions
     public string Require(string name) =>
         _values.TryGetValue(name, out var value) && !string.IsNullOrWhiteSpace(value)
             ? value
-            : throw new InvalidOperationException(string.Format(_settings.FlagRequiredMessage, _settings.FlagPrefix + name));
+            : throw new InvalidOperationException($"{_settings.FlagPrefix}{name} is required.");
 
     public string? Optional(string name) =>
         _values.TryGetValue(name, out var value) ? value : null;
