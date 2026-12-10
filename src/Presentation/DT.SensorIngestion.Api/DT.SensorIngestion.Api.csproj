@@ -1,9 +1,9 @@
 <Project Sdk="Microsoft.NET.Sdk.Web">
 
   <ItemGroup>
-    <ProjectReference Include="..\DT.SensorIngestion.Application\DT.SensorIngestion.Application.csproj" />
-    <ProjectReference Include="..\DT.SensorIngestion.Infrastructure\DT.SensorIngestion.Infrastructure.csproj" />
-    <ProjectReference Include="..\DT.SensorIngestion.Domain\DT.SensorIngestion.Domain.csproj" />
+    <ProjectReference Include="..\..\Core\DT.SensorIngestion.Application\DT.SensorIngestion.Application.csproj" />
+    <ProjectReference Include="..\..\Infrastructure\DT.SensorIngestion.Infrastructure\DT.SensorIngestion.Infrastructure.csproj" />
+    <ProjectReference Include="..\..\Core\DT.SensorIngestion.Domain\DT.SensorIngestion.Domain.csproj" />
     <ProjectReference Include="..\DT.SensorIngestion.Presentation.Common\DT.SensorIngestion.Presentation.Common.csproj" />
   </ItemGroup>
 

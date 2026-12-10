@@ -5,21 +5,27 @@ VisualStudioVersion = 17.0.31903.59
 MinimumVisualStudioVersion = 10.0.40219.1
 Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "src", "src", "{63CADCE3-45AF-447F-A765-03C687002ACC}"
 EndProject
-Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "DT.SensorIngestion.Domain", "src\DT.SensorIngestion.Domain\DT.SensorIngestion.Domain.csproj", "{E9E94D58-0681-4C04-AAB0-0BD16E1A5087}"
+Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "Core", "Core", "{6F3A1C52-8D47-4B9E-A2C1-3E5B7D90F111}"
 EndProject
-Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "DT.SensorIngestion.Application", "src\DT.SensorIngestion.Application\DT.SensorIngestion.Application.csproj", "{B53D57FE-B40E-4465-8370-A685BB07833B}"
+Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "Infrastructure", "Infrastructure", "{2B8E4D17-5C6A-4F03-9D82-A71E0C46B222}"
 EndProject
-Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "DT.SensorIngestion.Infrastructure", "src\DT.SensorIngestion.Infrastructure\DT.SensorIngestion.Infrastructure.csproj", "{263B2E68-B496-48DF-9E92-794CC937F92C}"
+Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "Presentation", "Presentation", "{C94D7A30-1E85-4B26-8F5D-02B6E3A9C333}"
 EndProject
-Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "DT.SensorIngestion.Cli", "src\DT.SensorIngestion.Cli\DT.SensorIngestion.Cli.csproj", "{514DAD01-DE3A-46CE-8B7E-88FF560DD02F}"
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "DT.SensorIngestion.Domain", "src\Core\DT.SensorIngestion.Domain\DT.SensorIngestion.Domain.csproj", "{E9E94D58-0681-4C04-AAB0-0BD16E1A5087}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "DT.SensorIngestion.Application", "src\Core\DT.SensorIngestion.Application\DT.SensorIngestion.Application.csproj", "{B53D57FE-B40E-4465-8370-A685BB07833B}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "DT.SensorIngestion.Infrastructure", "src\Infrastructure\DT.SensorIngestion.Infrastructure\DT.SensorIngestion.Infrastructure.csproj", "{263B2E68-B496-48DF-9E92-794CC937F92C}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "DT.SensorIngestion.Cli", "src\Presentation\DT.SensorIngestion.Cli\DT.SensorIngestion.Cli.csproj", "{514DAD01-DE3A-46CE-8B7E-88FF560DD02F}"
 EndProject
 Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "tests", "tests", "{71A8A13B-2EEA-48F2-8724-6796358A1322}"
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "DT.SensorIngestion.Tests", "tests\DT.SensorIngestion.Tests\DT.SensorIngestion.Tests.csproj", "{BE9CE44E-AFDA-46F3-A21E-A38C6D755BF6}"
 EndProject
-Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "DT.SensorIngestion.Api", "src\DT.SensorIngestion.Api\DT.SensorIngestion.Api.csproj", "{EBD13C73-A613-4113-AD02-1EF6514297E2}"
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "DT.SensorIngestion.Api", "src\Presentation\DT.SensorIngestion.Api\DT.SensorIngestion.Api.csproj", "{EBD13C73-A613-4113-AD02-1EF6514297E2}"
 EndProject
-Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "DT.SensorIngestion.Presentation.Common", "src\DT.SensorIngestion.Presentation.Common\DT.SensorIngestion.Presentation.Common.csproj", "{DCDBE2BC-BBBD-4A5E-AD9F-786905FBE722}"
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "DT.SensorIngestion.Presentation.Common", "src\Presentation\DT.SensorIngestion.Presentation.Common\DT.SensorIngestion.Presentation.Common.csproj", "{DCDBE2BC-BBBD-4A5E-AD9F-786905FBE722}"
 EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
@@ -120,12 +126,15 @@ Global
 		HideSolutionNode = FALSE
 	EndGlobalSection
 	GlobalSection(NestedProjects) = preSolution
-		{E9E94D58-0681-4C04-AAB0-0BD16E1A5087} = {63CADCE3-45AF-447F-A765-03C687002ACC}
-		{B53D57FE-B40E-4465-8370-A685BB07833B} = {63CADCE3-45AF-447F-A765-03C687002ACC}
-		{263B2E68-B496-48DF-9E92-794CC937F92C} = {63CADCE3-45AF-447F-A765-03C687002ACC}
-		{514DAD01-DE3A-46CE-8B7E-88FF560DD02F} = {63CADCE3-45AF-447F-A765-03C687002ACC}
+		{6F3A1C52-8D47-4B9E-A2C1-3E5B7D90F111} = {63CADCE3-45AF-447F-A765-03C687002ACC}
+		{2B8E4D17-5C6A-4F03-9D82-A71E0C46B222} = {63CADCE3-45AF-447F-A765-03C687002ACC}
+		{C94D7A30-1E85-4B26-8F5D-02B6E3A9C333} = {63CADCE3-45AF-447F-A765-03C687002ACC}
+		{E9E94D58-0681-4C04-AAB0-0BD16E1A5087} = {6F3A1C52-8D47-4B9E-A2C1-3E5B7D90F111}
+		{B53D57FE-B40E-4465-8370-A685BB07833B} = {6F3A1C52-8D47-4B9E-A2C1-3E5B7D90F111}
+		{263B2E68-B496-48DF-9E92-794CC937F92C} = {2B8E4D17-5C6A-4F03-9D82-A71E0C46B222}
+		{514DAD01-DE3A-46CE-8B7E-88FF560DD02F} = {C94D7A30-1E85-4B26-8F5D-02B6E3A9C333}
+		{EBD13C73-A613-4113-AD02-1EF6514297E2} = {C94D7A30-1E85-4B26-8F5D-02B6E3A9C333}
+		{DCDBE2BC-BBBD-4A5E-AD9F-786905FBE722} = {C94D7A30-1E85-4B26-8F5D-02B6E3A9C333}
 		{BE9CE44E-AFDA-46F3-A21E-A38C6D755BF6} = {71A8A13B-2EEA-48F2-8724-6796358A1322}
-		{EBD13C73-A613-4113-AD02-1EF6514297E2} = {63CADCE3-45AF-447F-A765-03C687002ACC}
-		{DCDBE2BC-BBBD-4A5E-AD9F-786905FBE722} = {63CADCE3-45AF-447F-A765-03C687002ACC}
 	EndGlobalSection
 EndGlobal

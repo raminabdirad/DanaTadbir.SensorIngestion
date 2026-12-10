@@ -1,8 +1,8 @@
 ﻿<Project Sdk="Microsoft.NET.Sdk">
 
   <ItemGroup>
-    <ProjectReference Include="..\DT.SensorIngestion.Application\DT.SensorIngestion.Application.csproj" />
-    <ProjectReference Include="..\DT.SensorIngestion.Domain\DT.SensorIngestion.Domain.csproj" />
+    <ProjectReference Include="..\..\Core\DT.SensorIngestion.Application\DT.SensorIngestion.Application.csproj" />
+    <ProjectReference Include="..\..\Core\DT.SensorIngestion.Domain\DT.SensorIngestion.Domain.csproj" />
   </ItemGroup>
 
   <ItemGroup>

@@ -5,15 +5,15 @@
 ## Run
 
 ```text
-dotnet run --project src/DT.SensorIngestion.Cli -- process --readings data/readings.jsonl --rules data/rules.json --db data/sensor.db
-dotnet run --project src/DT.SensorIngestion.Api
+dotnet run --project src/Presentation/DT.SensorIngestion.Cli -- process --readings data/readings.jsonl --rules data/rules.json --db data/sensor.db
+dotnet run --project src/Presentation/DT.SensorIngestion.Api
 ```
 
 ```text
 GET http://localhost:5080/aggregate?device=FAN-03&metric=temperature&from=2025-06-01T08:13:00Z&to=2025-06-01T08:14:00Z&bucketSeconds=60
 ```
 
-The database path comes from `database.filePath` in `src/DT.SensorIngestion.Presentation.Common/appsettings.json` (`data/sensor.db`, resolved from the repository root). It is optional on both sides: pass `--db` to the CLI or `&db=` to the API to use another file.
+The database path comes from `database.filePath` in `src/Presentation/DT.SensorIngestion.Presentation.Common/appsettings.json` (`data/sensor.db`, resolved from the repository root). It is optional on both sides: pass `--db` to the CLI or `&db=` to the API to use another file.
 
 ```text
 dotnet test
@@ -23,15 +23,15 @@ Requires the .NET 8 SDK.
 
 ## Projects
 
-| Project | Role |
-|---|---|
-| `DT.SensorIngestion.Domain` | Readings, rules, operators, classification, aggregation. No I/O. |
-| `DT.SensorIngestion.Application` | `ProcessReadingsUseCase`, `AggregateReadingsUseCase`, and `ISensorStore`. |
-| `DT.SensorIngestion.Infrastructure` | `SqliteStore` (`Microsoft.Data.Sqlite` only) and the rules file loader. |
-| `DT.SensorIngestion.Presentation.Common` | `appsettings.json` and its typed settings: the database path plus every command name, flag, route, query parameter, and message the CLI and the API use. |
-| `DT.SensorIngestion.Cli` | Composition root for `process`. |
-| `DT.SensorIngestion.Api` | `GET /aggregate`. Composition root for queries. |
-| `DT.SensorIngestion.Tests` | xUnit. |
+| Layer folder | Project | Role |
+|---|---|---|
+| `src/Core` | `DT.SensorIngestion.Domain` | Readings, rules, operators, classification, aggregation. No I/O. |
+| `src/Core` | `DT.SensorIngestion.Application` | `ProcessReadingsUseCase`, `AggregateReadingsUseCase`, and `ISensorStore`. |
+| `src/Infrastructure` | `DT.SensorIngestion.Infrastructure` | `SqliteStore` (`Microsoft.Data.Sqlite` only) and the rules file loader. |
+| `src/Presentation` | `DT.SensorIngestion.Presentation.Common` | `appsettings.json` and its typed settings: the database path plus every command name, flag, route, query parameter, and message the CLI and the API use. |
+| `src/Presentation` | `DT.SensorIngestion.Cli` | Composition root for `process`. |
+| `src/Presentation` | `DT.SensorIngestion.Api` | `GET /aggregate`. Composition root for queries. |
+| `tests` | `DT.SensorIngestion.Tests` | xUnit. |
 
 Cli and Api depend on Application, Infrastructure, and Presentation.Common. Application depends on Domain. Infrastructure implements `ISensorStore`. Domain depends on nothing outward.
 
