@@ -11,9 +11,10 @@ dotnet run --project src/Presentation/DT.SensorIngestion.Api
 
 ```text
 GET http://localhost:5080/aggregate?device=FAN-03&metric=temperature&from=2025-06-01T08:13:00Z&to=2025-06-01T08:14:00Z&bucketSeconds=60
+GET http://localhost:5080/aggregate?device=FAN-03&metric=temperature
 ```
 
-The CLI and the API take no paths from the command line or the query string. Every path comes from `src/Presentation/DT.SensorIngestion.Presentation.Common/configRegistry.json` as an absolute path: `processing.readingsPath`, `processing.rulesPath` (the files in the Common project's `readings/` and `rules/` folders), and `database.filePath` (`db/sensor-ingestion.db` under the repository). The CLI and the API therefore share one database. The CLI rejects any argument. The loader rejects a relative path. The paths in the shipped file match this checkout (`D:/DanaTadbir.SensorIngestion`), so edit them if the repository lives elsewhere.
+The CLI and the API take no paths from the command line or the query string. Every path comes from `src/Presentation/DT.SensorIngestion.Presentation.Common/configRegistry.json` as an absolute path: `processing.readingsPath`, `processing.rulesPath` and `database.filePath`. They point into the `data/` folder at the solution root: `data/Readings/readings.jsonl`, `data/Rules/rules.json`, and `data/DB/sensor-ingestion.db` (created on the first run). The CLI and the API therefore share one database. The CLI rejects any argument. The loader rejects a relative path. The paths in the shipped file match this checkout (`D:/DanaTadbir.SensorIngestion`), so edit them if the repository lives elsewhere.
 
 ```text
 dotnet test
@@ -28,7 +29,7 @@ Requires the .NET 8 SDK.
 | `src/Core` | `DT.SensorIngestion.Domain` | Readings, rules, operators, classification, aggregation. No I/O. |
 | `src/Core` | `DT.SensorIngestion.Application` | `ProcessReadingsUseCase`, `AggregateReadingsUseCase`, and `ISensorRepo`. |
 | `src/Infrastructure` | `DT.SensorIngestion.Infrastructure` | `SqliteRepo` (`Microsoft.Data.Sqlite` only) and the rules file loader. |
-| `src/Presentation` | `DT.SensorIngestion.Presentation.Common` | `configRegistry.json`, the `rules/rules.json` and `readings/readings.jsonl` data files, and the typed settings: the absolute file paths, the alert cooldown, and every route and query parameter name the API uses. Messages and log lines are written in code. |
+| `src/Presentation` | `DT.SensorIngestion.Presentation.Common` | `configRegistry.json` and the typed settings: the absolute file paths, the alert cooldown, and every route and query parameter name the API uses. Messages and log lines are written in code. |
 | `src/Presentation` | `DT.SensorIngestion.Cli` | Composition root for `process`. |
 | `src/Presentation` | `DT.SensorIngestion.Api` | `GET /aggregate`. Composition root for queries. |
 | `tests` | `DT.SensorIngestion.Tests` | xUnit. |
@@ -37,7 +38,7 @@ Cli and Api depend on Application, Infrastructure, and Presentation.Common. Appl
 
 ## Why these choices
 
-The task allows the storage engine, architectural style, and language, and prefers C# / .NET 8 or 10. .NET 8 matches that preference and is what this solution targets. SQLite gives the idempotency keys a real unique constraint without a database server. Raw `Microsoft.Data.Sqlite` keeps the repo one concrete class. A generic repository is out of scope. So is a message broker, authentication, a UI, and rule CRUD. Rules change by editing `rules/rules.json` in the Common project.
+The task allows the storage engine, architectural style, and language, and prefers C# / .NET 8 or 10. .NET 8 matches that preference and is what this solution targets. SQLite gives the idempotency keys a real unique constraint without a database server. Raw `Microsoft.Data.Sqlite` keeps the repo one concrete class. A generic repository is out of scope. So is a message broker, authentication, a UI, and rule CRUD. Rules change by editing `data/Rules/rules.json`.
 
 Clean Architecture here is six projects and two interfaces:
 
@@ -60,7 +61,7 @@ A rule has `id`, `name`, `enabled`, `metric`, optional `deviceId`, `operator`, a
 
 Operators are violation predicates. `GreaterThan` fires when the value is greater than the threshold. `Between` fires when the value is inside the inclusive `[min, max]` band. `Equal` is exact `decimal` equality.
 
-Seed rules in `rules/rules.json`:
+Seed rules in `data/Rules/rules.json`:
 
 | id | What it does on this file |
 |---|---|
@@ -95,13 +96,13 @@ Classification still marks every strictly-above sample inside a qualifying episo
 
 ## Aggregation
 
-`GET /aggregate` reads acceptable readings only, for one device and metric, in `[from, to)`. Buckets have the requested size, start at `from`, and stop before a partial tail. Empty buckets are omitted. Each bucket has start, count, average, min, and max. A missing parameter, a timestamp that is not explicit UTC, or a `bucketSeconds` that is not a positive integer returns 400.
+`GET /aggregate` reads acceptable readings only, for one device and metric. `device` and `metric` are required. `from` and `to` are optional explicit UTC timestamps and select `[from, to)`. `bucketSeconds` is optional and defaults to 60 (`api.defaultBucketSeconds`). Buckets have that size and start at `from`. With an explicit `to` they stop before a partial tail. Without `from` the first bucket starts at the first acceptable reading. Without `to` the last bucket is the one holding the last reading, so `GET /aggregate?device=...&metric=...` returns everything. Empty buckets are omitted. Each bucket has start, count, average, min, and max. A missing `device` or `metric`, a timestamp that is not explicit UTC, or a `bucketSeconds` that is not a positive integer returns 400.
 
 ## Idempotency
 
 Readings use the primary key `(device_id, metric, ts, seq)` and `INSERT OR IGNORE` after within-file first-wins. Rule results and alerts are deleted and rewritten from the current file and rules on every `process`. Running the same file with the same rules does not add a second reading or a second alert. The printed counters describe that file, so they stay the same on the second run.
 
-On the bundled `readings/readings.jsonl` with `rules/rules.json` the report is:
+On `data/Readings/readings.jsonl` with `data/Rules/rules.json` the report is:
 
 ```text
 total lines read: 2150

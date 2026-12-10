@@ -15,18 +15,14 @@ app.MapGet(api.AggregateRoute, (HttpRequest request) =>
     var query = request.Query;
     if (!TryRequired(query, api.DeviceParameter, out var deviceId, out var error)
         || !TryRequired(query, api.MetricParameter, out var metric, out error)
-        || !TryRequired(query, api.FromParameter, out var fromText, out error)
-        || !TryRequired(query, api.ToParameter, out var toText, out error)
-        || !TryRequired(query, api.BucketSecondsParameter, out var bucketText, out error))
+        || !TryOptionalUtc(query, api.FromParameter, out var from, out error)
+        || !TryOptionalUtc(query, api.ToParameter, out var to, out error))
         return BadRequest(error);
 
-    if (!ReadingParser.TryParseUtc(fromText, out var from))
-        return BadRequest($"'{fromText}' is not an explicit UTC timestamp.");
-
-    if (!ReadingParser.TryParseUtc(toText, out var to))
-        return BadRequest($"'{toText}' is not an explicit UTC timestamp.");
-
-    if (!int.TryParse(bucketText, NumberStyles.Integer, CultureInfo.InvariantCulture, out var bucketSeconds) || bucketSeconds <= 0)
+    var bucketSeconds = api.DefaultBucketSeconds;
+    var bucketText = query[api.BucketSecondsParameter].ToString().Trim();
+    if (bucketText.Length > 0
+        && (!int.TryParse(bucketText, NumberStyles.Integer, CultureInfo.InvariantCulture, out bucketSeconds) || bucketSeconds <= 0))
         return BadRequest($"{api.BucketSecondsParameter} must be a positive integer.");
 
     // "Database:FilePath" is host configuration (environment variable, command line, or test host), not a request parameter.
@@ -58,6 +54,24 @@ bool TryRequired(IQueryCollection query, string name, out string value, out stri
 
     error = $"{name} is required.";
     return false;
+}
+
+bool TryOptionalUtc(IQueryCollection query, string name, out DateTimeOffset? value, out string error)
+{
+    value = null;
+    error = "";
+    var text = query[name].ToString().Trim();
+    if (text.Length == 0)
+        return true;
+
+    if (!ReadingParser.TryParseUtc(text, out var parsed))
+    {
+        error = $"'{text}' is not an explicit UTC timestamp.";
+        return false;
+    }
+
+    value = parsed;
+    return true;
 }
 
 namespace DT.SensorIngestion.Api {

@@ -15,4 +15,7 @@ public sealed class ApiConfigModel
     public required string ToParameter { get; init; }
 
     public required string BucketSecondsParameter { get; init; }
+
+    /// <summary>Bucket size used when the bucket size parameter is not given.</summary>
+    public required int DefaultBucketSeconds { get; init; }
 }
