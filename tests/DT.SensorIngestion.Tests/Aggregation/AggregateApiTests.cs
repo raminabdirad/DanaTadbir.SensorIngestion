@@ -9,12 +9,15 @@ namespace DT.SensorIngestion.Tests.Aggregation;
 
 public class AggregateApiTests : IClassFixture<WebApplicationFactory<Api.Program>>
 {
-    private readonly HttpClient _client;
+    private readonly WebApplicationFactory<Api.Program> _factory;
 
     public AggregateApiTests(WebApplicationFactory<Api.Program> factory)
     {
-        _client = factory.CreateClient();
+        _factory = factory;
     }
+
+    private HttpClient CreateClient(string databasePath) =>
+        _factory.WithWebHostBuilder(host => host.UseSetting("Database:FilePath", databasePath)).CreateClient();
 
     [Fact]
     public async Task Get_aggregate_returns_acceptable_buckets()
@@ -35,9 +38,8 @@ public class AggregateApiTests : IClassFixture<WebApplicationFactory<Api.Program
             using (var repo = new SqliteRepo(db))
                 ProcessRunnerHelper.Run(repo, lines, rules);
 
-            var response = await _client.GetAsync(
-                "/aggregate?device=FAN-03&metric=temperature&from=2025-06-01T08:13:00Z&to=2025-06-01T08:14:00Z&bucketSeconds=60&db="
-                + Uri.EscapeDataString(db));
+            var response = await CreateClient(db).GetAsync(
+                "/aggregate?device=FAN-03&metric=temperature&from=2025-06-01T08:13:00Z&to=2025-06-01T08:14:00Z&bucketSeconds=60");
 
             Assert.Equal(HttpStatusCode.OK, response.StatusCode);
             using var document = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
@@ -58,7 +60,7 @@ public class AggregateApiTests : IClassFixture<WebApplicationFactory<Api.Program
     [Fact]
     public async Task Get_aggregate_rejects_a_missing_parameter()
     {
-        var response = await _client.GetAsync("/aggregate");
+        var response = await _factory.CreateClient().GetAsync("/aggregate");
 
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
         Assert.Equal("device is required.", await response.Content.ReadAsStringAsync());

@@ -16,7 +16,18 @@ public static class ConfigLoader
     public static ConfigModel Load()
     {
         var path = Path.Combine(AppContext.BaseDirectory, FileName);
-        return JsonSerializer.Deserialize<ConfigModel>(File.ReadAllText(path), JsonOptions)
+        var config = JsonSerializer.Deserialize<ConfigModel>(File.ReadAllText(path), JsonOptions)
             ?? throw new InvalidOperationException($"'{path}' is empty.");
+
+        RequireAbsolute(config.Database.FilePath, "database.filePath");
+        RequireAbsolute(config.Processing.ReadingsPath, "processing.readingsPath");
+        RequireAbsolute(config.Processing.RulesPath, "processing.rulesPath");
+        return config;
+    }
+
+    private static void RequireAbsolute(string path, string name)
+    {
+        if (!Path.IsPathFullyQualified(path))
+            throw new InvalidOperationException($"{name} must be an absolute path, but is '{path}'.");
     }
 }

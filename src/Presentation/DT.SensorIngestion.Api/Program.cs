@@ -29,9 +29,8 @@ app.MapGet(api.AggregateRoute, (HttpRequest request) =>
     if (!int.TryParse(bucketText, NumberStyles.Integer, CultureInfo.InvariantCulture, out var bucketSeconds) || bucketSeconds <= 0)
         return BadRequest($"{api.BucketSecondsParameter} must be a positive integer.");
 
-    var databasePath = AppPathHelper.Resolve(settings.Database.FilePath, query[api.DatabaseParameter].ToString().Trim());
-
-    using var repo = new SqliteRepo(databasePath);
+    // "Database:FilePath" is host configuration (environment variable, command line, or test host), not a request parameter.
+    using var repo = new SqliteRepo(app.Configuration["Database:FilePath"] ?? settings.Database.FilePath);
     var buckets = new AggregateReadingsUseCase(repo).Execute(deviceId, metric, from, to, bucketSeconds);
     return Results.Json(buckets.Select(bucket => new
     {

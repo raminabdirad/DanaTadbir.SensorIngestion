@@ -5,8 +5,7 @@
 ## Run
 
 ```text
-dotnet run --project src/Presentation/DT.SensorIngestion.Cli -- process
-dotnet run --project src/Presentation/DT.SensorIngestion.Cli -- process --readings <readings.jsonl> --rules <rules.json> --db <sensor.db>
+dotnet run --project src/Presentation/DT.SensorIngestion.Cli
 dotnet run --project src/Presentation/DT.SensorIngestion.Api
 ```
 
@@ -14,7 +13,7 @@ dotnet run --project src/Presentation/DT.SensorIngestion.Api
 GET http://localhost:5080/aggregate?device=FAN-03&metric=temperature&from=2025-06-01T08:13:00Z&to=2025-06-01T08:14:00Z&bucketSeconds=60
 ```
 
-The three flags are optional. Without them the CLI uses the files bundled in `src/Presentation/DT.SensorIngestion.Presentation.Common`, which are copied next to the executable: `rules/rules.json`, `readings/readings.jsonl`, and a database at `db/sensor-ingestion.db` (created on first use). The default paths come from `configRegistry.json` and are relative to the application folder. The CLI and the API each have their own application folder, so by default they use separate databases. Pass the same `--db` to the CLI and `&db=` to the API to share one file.
+The CLI and the API take no paths from the command line or the query string. Every path comes from `src/Presentation/DT.SensorIngestion.Presentation.Common/configRegistry.json` as an absolute path: `processing.readingsPath`, `processing.rulesPath` (the files in the Common project's `readings/` and `rules/` folders), and `database.filePath` (`db/sensor-ingestion.db` under the repository). The CLI and the API therefore share one database. The CLI rejects any argument. The loader rejects a relative path. The paths in the shipped file match this checkout (`D:/DanaTadbir.SensorIngestion`), so edit them if the repository lives elsewhere.
 
 ```text
 dotnet test
@@ -29,7 +28,7 @@ Requires the .NET 8 SDK.
 | `src/Core` | `DT.SensorIngestion.Domain` | Readings, rules, operators, classification, aggregation. No I/O. |
 | `src/Core` | `DT.SensorIngestion.Application` | `ProcessReadingsUseCase`, `AggregateReadingsUseCase`, and `ISensorRepo`. |
 | `src/Infrastructure` | `DT.SensorIngestion.Infrastructure` | `SqliteRepo` (`Microsoft.Data.Sqlite` only) and the rules file loader. |
-| `src/Presentation` | `DT.SensorIngestion.Presentation.Common` | `configRegistry.json`, the bundled default `rules/rules.json` and `readings/readings.jsonl`, and the typed settings: the default database path, the alert cooldown, and every command name, flag, route, and query parameter the CLI and the API use. Messages and log lines are written in code. |
+| `src/Presentation` | `DT.SensorIngestion.Presentation.Common` | `configRegistry.json`, the `rules/rules.json` and `readings/readings.jsonl` data files, and the typed settings: the absolute file paths, the alert cooldown, and every route and query parameter name the API uses. Messages and log lines are written in code. |
 | `src/Presentation` | `DT.SensorIngestion.Cli` | Composition root for `process`. |
 | `src/Presentation` | `DT.SensorIngestion.Api` | `GET /aggregate`. Composition root for queries. |
 | `tests` | `DT.SensorIngestion.Tests` | xUnit. |

@@ -15,6 +15,4 @@ public sealed class ApiConfigModel
     public required string ToParameter { get; init; }
 
     public required string BucketSecondsParameter { get; init; }
-
-    public required string DatabaseParameter { get; init; }
 }

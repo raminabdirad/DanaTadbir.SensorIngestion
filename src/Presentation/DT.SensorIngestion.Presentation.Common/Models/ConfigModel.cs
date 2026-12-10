@@ -5,8 +5,6 @@ public sealed class ConfigModel
 {
     public required DatabaseConfigModel Database { get; init; }
 
-    public required CliConfigModel Cli { get; init; }
-
     public required ProcessingConfigModel Processing { get; init; }
 
     public required ApiConfigModel Api { get; init; }

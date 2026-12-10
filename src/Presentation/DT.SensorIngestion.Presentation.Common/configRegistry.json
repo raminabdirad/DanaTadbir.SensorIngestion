@@ -1,17 +1,10 @@
 {
   "database": {
-    "filePath": "db/sensor-ingestion.db"
-  },
-  "cli": {
-    "processCommand": "process",
-    "flagPrefix": "--",
-    "readingsFlag": "readings",
-    "rulesFlag": "rules",
-    "databaseFlag": "db",
-    "defaultReadingsPath": "readings/readings.jsonl",
-    "defaultRulesPath": "rules/rules.json"
+    "filePath": "D:/DanaTadbir.SensorIngestion/db/sensor-ingestion.db"
   },
   "processing": {
+    "readingsPath": "D:/DanaTadbir.SensorIngestion/src/Presentation/DT.SensorIngestion.Presentation.Common/readings/readings.jsonl",
+    "rulesPath": "D:/DanaTadbir.SensorIngestion/src/Presentation/DT.SensorIngestion.Presentation.Common/rules/rules.json",
     "alertCooldownMinutes": 5,
     "rejectedLineMaxLength": 80,
     "timestampFormat": "yyyy-MM-dd'T'HH:mm:ss'Z'"
@@ -23,7 +16,6 @@
     "metricParameter": "metric",
     "fromParameter": "from",
     "toParameter": "to",
-    "bucketSecondsParameter": "bucketSeconds",
-    "databaseParameter": "db"
+    "bucketSecondsParameter": "bucketSeconds"
   }
 }

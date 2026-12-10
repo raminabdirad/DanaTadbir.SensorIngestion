@@ -2,6 +2,6 @@ namespace DT.SensorIngestion.Presentation.Common;
 
 public sealed class DatabaseConfigModel
 {
-    /// <summary>Default database file, relative to the application folder.</summary>
+    /// <summary>Absolute path of the SQLite database file, shared by the CLI and the API.</summary>
     public required string FilePath { get; init; }
 }

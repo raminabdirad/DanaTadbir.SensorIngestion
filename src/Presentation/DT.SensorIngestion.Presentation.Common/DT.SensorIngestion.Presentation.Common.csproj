@@ -12,8 +12,6 @@
 
   <ItemGroup>
     <Content Include="configRegistry.json" CopyToOutputDirectory="PreserveNewest" />
-    <Content Include="rules\rules.json" CopyToOutputDirectory="PreserveNewest" />
-    <Content Include="readings\readings.jsonl" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 
 </Project>
