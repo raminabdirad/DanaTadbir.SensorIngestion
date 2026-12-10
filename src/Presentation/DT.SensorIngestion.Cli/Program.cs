@@ -7,7 +7,7 @@ using DT.SensorIngestion.Presentation.Common;
 
 try
 {
-    var cfg = ConfigModel.Load();
+    var cfg = ConfigLoader.Load();
 
     if (args.Length == 0)
         return 1;
@@ -29,7 +29,7 @@ static int Process(ProcessCommandOptions options, ConfigModel cfg)
     var cli = cfg.Cli;
     var readingsPath = options.Require(cli.ReadingsFlag);
     var rulesPath = options.Require(cli.RulesFlag);
-    var databasePath = cfg.Database.ResolvePath(options.Optional(cli.DatabaseFlag));
+    var databasePath = DatabasePathHelper.Resolve(cfg.Database, options.Optional(cli.DatabaseFlag));
     var lines = File.ReadAllLines(readingsPath);
     var rules = RulesFileLoader.Load(rulesPath);
 
@@ -42,7 +42,7 @@ static int Process(ProcessCommandOptions options, ConfigModel cfg)
         new ProcessLogSettings(processing.RejectedLineMaxLength, processing.TimestampFormat));
     foreach (var line in outcome.LogLines)
         Console.WriteLine(line);
-    Console.WriteLine(processing.FormatReport(outcome.Report));
+    Console.WriteLine(ProcessReportFormatHelper.Format(outcome.Report));
     return 0;
 }
 

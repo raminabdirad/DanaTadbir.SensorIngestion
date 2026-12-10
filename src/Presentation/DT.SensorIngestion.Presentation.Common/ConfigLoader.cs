@@ -2,29 +2,21 @@ using System.Text.Json;
 
 namespace DT.SensorIngestion.Presentation.Common;
 
-public sealed class ConfigModel
+public static class ConfigLoader
 {
     private const string FileName = "configRegistry.json";
 
-    private static readonly JsonSerializerOptions Options = new()
+    private static readonly JsonSerializerOptions JsonOptions = new()
     {
         PropertyNameCaseInsensitive = true,
         ReadCommentHandling = JsonCommentHandling.Skip,
         AllowTrailingCommas = true
     };
 
-    public required DatabaseConfigModel Database { get; init; }
-
-    public required CliConfigModel Cli { get; init; }
-
-    public required ProcessingConfigModel Processing { get; init; }
-
-    public required ApiConfigModel Api { get; init; }
-
     public static ConfigModel Load()
     {
         var path = Path.Combine(AppContext.BaseDirectory, FileName);
-        return JsonSerializer.Deserialize<ConfigModel>(File.ReadAllText(path), Options)
+        return JsonSerializer.Deserialize<ConfigModel>(File.ReadAllText(path), JsonOptions)
             ?? throw new InvalidOperationException($"'{path}' is empty.");
     }
 }

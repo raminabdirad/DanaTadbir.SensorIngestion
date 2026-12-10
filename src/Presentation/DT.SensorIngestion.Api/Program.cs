@@ -4,7 +4,7 @@ using DT.SensorIngestion.Domain.Readings;
 using DT.SensorIngestion.Infrastructure.Repo;
 using DT.SensorIngestion.Presentation.Common;
 
-var settings = ConfigModel.Load();
+var settings = ConfigLoader.Load();
 var api = settings.Api;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -29,7 +29,7 @@ app.MapGet(api.AggregateRoute, (HttpRequest request) =>
     if (!int.TryParse(bucketText, NumberStyles.Integer, CultureInfo.InvariantCulture, out var bucketSeconds) || bucketSeconds <= 0)
         return BadRequest($"{api.BucketSecondsParameter} must be a positive integer.");
 
-    var databasePath = settings.Database.ResolvePath(query[api.DatabaseParameter].ToString().Trim());
+    var databasePath = DatabasePathHelper.Resolve(settings.Database, query[api.DatabaseParameter].ToString().Trim());
 
     using var repo = new SqliteRepo(databasePath);
     var buckets = new AggregateReadingsUseCase(repo).Execute(deviceId, metric, from, to, bucketSeconds);
