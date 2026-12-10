@@ -4,6 +4,7 @@
     <ProjectReference Include="..\DT.SensorIngestion.Application\DT.SensorIngestion.Application.csproj" />
     <ProjectReference Include="..\DT.SensorIngestion.Infrastructure\DT.SensorIngestion.Infrastructure.csproj" />
     <ProjectReference Include="..\DT.SensorIngestion.Domain\DT.SensorIngestion.Domain.csproj" />
+    <ProjectReference Include="..\DT.SensorIngestion.Presentation.Common\DT.SensorIngestion.Presentation.Common.csproj" />
   </ItemGroup>
 
   <ItemGroup>

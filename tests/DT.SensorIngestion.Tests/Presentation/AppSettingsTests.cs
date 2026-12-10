@@ -1,0 +1,28 @@
+using DT.SensorIngestion.Presentation.Common;
+
+namespace DT.SensorIngestion.Tests;
+
+public class AppSettingsTests
+{
+    [Fact]
+    public void Shipped_appsettings_loads_with_every_required_value()
+    {
+        var settings = AppSettings.Load();
+
+        Assert.Equal("process", settings.Cli.ProcessCommand);
+        Assert.Equal("/aggregate", settings.Api.AggregateRoute);
+        Assert.False(string.IsNullOrWhiteSpace(settings.Database.FilePath));
+    }
+
+    [Fact]
+    public void Database_path_resolves_from_the_repository_root_and_can_be_overridden()
+    {
+        var database = AppSettings.Load().Database;
+
+        var resolved = database.ResolvePath();
+
+        Assert.True(Path.IsPathRooted(resolved));
+        Assert.True(File.Exists(Path.Combine(Path.GetDirectoryName(Path.GetDirectoryName(resolved))!, database.RootMarker)));
+        Assert.Equal("custom.db", database.ResolvePath("custom.db"));
+    }
+}

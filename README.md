@@ -13,7 +13,7 @@ dotnet run --project src/DT.SensorIngestion.Api
 GET http://localhost:5080/aggregate?device=FAN-03&metric=temperature&from=2025-06-01T08:13:00Z&to=2025-06-01T08:14:00Z&bucketSeconds=60
 ```
 
-`db` is optional and defaults to `data/sensor.db` at the repository root. Pass another path with `&db=`.
+The database path comes from `database.filePath` in `src/DT.SensorIngestion.Presentation.Common/appsettings.json` (`data/sensor.db`, resolved from the repository root). It is optional on both sides: pass `--db` to the CLI or `&db=` to the API to use another file.
 
 ```text
 dotnet test
@@ -28,17 +28,18 @@ Requires the .NET 8 SDK.
 | `DT.SensorIngestion.Domain` | Readings, rules, operators, classification, aggregation. No I/O. |
 | `DT.SensorIngestion.Application` | `ProcessReadingsUseCase`, `AggregateReadingsUseCase`, and `ISensorStore`. |
 | `DT.SensorIngestion.Infrastructure` | `SqliteStore` (`Microsoft.Data.Sqlite` only) and the rules file loader. |
+| `DT.SensorIngestion.Presentation.Common` | `appsettings.json` and its typed settings: the database path plus every command name, flag, route, query parameter, and message the CLI and the API use. |
 | `DT.SensorIngestion.Cli` | Composition root for `process`. |
 | `DT.SensorIngestion.Api` | `GET /aggregate`. Composition root for queries. |
 | `DT.SensorIngestion.Tests` | xUnit. |
 
-Cli and Api depend on Application and Infrastructure. Application depends on Domain. Infrastructure implements `ISensorStore`. Domain depends on nothing outward.
+Cli and Api depend on Application, Infrastructure, and Presentation.Common. Application depends on Domain. Infrastructure implements `ISensorStore`. Domain depends on nothing outward.
 
 ## Why these choices
 
 The task allows the storage engine, architectural style, and language, and prefers C# / .NET 8 or 10. .NET 8 matches that preference and is what this solution targets. SQLite gives the idempotency keys a real unique constraint without a database server. Raw `Microsoft.Data.Sqlite` keeps the store one concrete class. A generic repository is out of scope. So is a message broker, authentication, a UI, and rule CRUD. Rules change by editing `data/rules.json`.
 
-Clean Architecture here is five projects and two interfaces:
+Clean Architecture here is six projects and two interfaces:
 
 - `IOperator` exists because a new operator must be addable without editing the evaluation loop.
 - `ISensorStore` exists so the use cases depend on a port, not on SQLite.

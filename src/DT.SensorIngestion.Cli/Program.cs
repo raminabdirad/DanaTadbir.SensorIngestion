@@ -2,17 +2,20 @@
 using DT.SensorIngestion.Cli;
 using DT.SensorIngestion.Domain;
 using DT.SensorIngestion.Infrastructure;
+using DT.SensorIngestion.Presentation.Common;
 
 try
 {
+    var settings = AppSettings.Load();
+
     if (args.Length == 0)
         return 1;
 
-    if (args[0] != "process")
-        return Unknown(args[0]);
+    if (args[0] != settings.Cli.ProcessCommand)
+        return Unknown(settings.Cli);
 
-    var options = ProcessCommandOptions.Parse(args.Skip(1).ToArray());
-    return Process(options);
+    var options = ProcessCommandOptions.Parse(args.Skip(1).ToArray(), settings.Cli);
+    return Process(options, settings);
 }
 catch (Exception ex)
 {
@@ -20,11 +23,12 @@ catch (Exception ex)
     return 1;
 }
 
-static int Process(ProcessCommandOptions options)
+static int Process(ProcessCommandOptions options, AppSettings settings)
 {
-    var readingsPath = options.Require("readings");
-    var rulesPath = options.Require("rules");
-    var databasePath = options.Optional("db") ?? "sensor.db";
+    var cli = settings.Cli;
+    var readingsPath = options.Require(cli.ReadingsFlag);
+    var rulesPath = options.Require(cli.RulesFlag);
+    var databasePath = settings.Database.ResolvePath(options.Optional(cli.DatabaseFlag));
     var lines = File.ReadAllLines(readingsPath);
     var rules = RulesFileLoader.Load(rulesPath);
 
@@ -36,18 +40,8 @@ static int Process(ProcessCommandOptions options)
     return 0;
 }
 
-static int Unknown(string command)
+static int Unknown(CliSettings cli)
 {
-    Console.WriteLine(
-        """
-        Please use the command as::
-
-        process [--readings <readings.jsonl>] [--rules <rules.json>] [--db <sensor.db>]
-
-        --readings : The path to the readings file.
-        --rules : The path to the rules file.
-        --db : The path to the database file (Optional, default is sensor.db)
-        """);
+    Console.WriteLine(string.Join(Environment.NewLine, cli.Usage));
     return 1;
 }
-
