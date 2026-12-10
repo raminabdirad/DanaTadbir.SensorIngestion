@@ -17,7 +17,7 @@ try
         return 1;
 
     if (args[0] != settings.Cli.ProcessCommand)
-        return Unknown(settings.Cli);
+        return UnknownArg(settings.Cli);
 
     var options = ProcessCommandOptions.Parse(args.Skip(1).ToArray(), settings.Cli);
     return Process(options, settings);
@@ -50,7 +50,7 @@ static int Process(ProcessCommandOptions options, AppSettings settings)
     return 0;
 }
 
-static int Unknown(CliSettings cli)
+static int UnknownArg(CliSettings cli)
 {
     var flag = cli.FlagPrefix;
     Console.WriteLine(string.Join(
