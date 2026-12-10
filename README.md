@@ -44,7 +44,7 @@ The task allows the storage engine, architectural style, and language, and prefe
 
 Clean Architecture here is six projects and two interfaces:
 
-- `IOperator` exists because a new operator must be addable without editing the evaluation loop.
+- `IOperator`, with `IPointOperator` and `ISeriesOperator`, exists because a new operator must be addable without editing the evaluation loop.
 - `ISensorRepo` exists so the use cases depend on a port, not on SQLite.
 
 There is no port for the file system. The CLI reads `readings.jsonl` and asks `RulesFileLoader` for rules, then passes those values into the use case.
@@ -53,7 +53,7 @@ There is no port for the file system. The CLI reads `readings.jsonl` and asks `R
 
 - Each operator class handles one comparison or the sustained scan. The use cases orchestrate. `SqliteRepo` only persists.
 - A new operator is a new class registered in `OperatorFactory.Create`. `EvaluationEngine` looks operators up by name. A new input source implements `IReadingSource`. A new aggregation implements `IAggregator`.
-- Point operators are interchangeable behind `IOperator.EvaluatePoint`. `SustainedAbove` is the stateful implementation of the same interface and is selected with `IsStateful`.
+- `IOperator` only carries a name. Point operators implement `IPointOperator.EvaluatePoint` and judge one reading. `SustainedAbove` implements `ISeriesOperator.EvaluateSeries` and returns episodes from an ordered series. No operator has to implement a method it does not use, and the engine picks the call by interface type.
 - `ISensorRepo` only has the operations the use cases need. It is not `IRepository<T>`.
 - Use cases take their ports by constructor. `AddSensorIngestion` registers `SqliteRepo` as scoped, `TimeBucketAggregator` and the operators as singletons, and the two query use cases as scoped. A host setting named `Database:FilePath` overrides the database path in `configRegistry.json`. The CLI registers `ConsoleProcessLogger` and `ProcessReadingsUseCase` itself, because processing is not an API service. API tests replace the `ISensorRepo` registration with a database of their own.
 
@@ -137,7 +137,7 @@ alerts generated: 29
 
 ## Adding an operator
 
-1. Add a class that implements `IOperator`.
+1. Add a class that implements `IPointOperator` (one reading at a time) or `ISeriesOperator` (an ordered series).
 2. Register it in `OperatorFactory.Create`.
 3. Put the operator name and parameters in `rules.json`.
 

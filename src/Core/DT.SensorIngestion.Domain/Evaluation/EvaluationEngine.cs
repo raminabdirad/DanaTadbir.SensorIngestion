@@ -20,11 +20,11 @@ public static class EvaluationEngine {
 				if (!RuleApplicabilityHelper.CanBeApplied(rule, reading))
 					continue;
 
-				if (!byName.TryGetValue(rule.Operator, out var op) || op.IsStateful)
+				if (!byName.TryGetValue(rule.Operator, out var op) || op is not IPointOperator pointOperator)
 					continue;
 
 				evaluations++;
-				var violation = op.EvaluatePoint(rule, reading);
+				var violation = pointOperator.EvaluatePoint(rule, reading);
 				if (violation is not null)
 					list.Add(violation);
 			}
@@ -41,11 +41,11 @@ public static class EvaluationEngine {
 				if (!RuleApplicabilityHelper.CanBeApplied(rule, series.Key.DeviceId, series.Key.Metric))
 					continue;
 
-				if (!byName.TryGetValue(rule.Operator, out var op) || !op.IsStateful)
+				if (!byName.TryGetValue(rule.Operator, out var op) || op is not ISeriesOperator seriesOperator)
 					continue;
 
 				evaluations++;
-				episodes.AddRange(op.EvaluateSeries(rule, ordered));
+				episodes.AddRange(seriesOperator.EvaluateSeries(rule, ordered));
 			}
 		}
 

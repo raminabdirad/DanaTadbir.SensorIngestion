@@ -5,10 +5,9 @@ namespace DT.SensorIngestion.Domain.Operators;
 /// and ends at the first sample at or below it. An episode that never drops uses the
 /// series' last timestamp. Duration is end minus start. No interpolation.
 /// </summary>
-public sealed class SustainedAboveOperator : IOperator
+public sealed class SustainedAboveOperator : ISeriesOperator
 {
     public string Name => "SustainedAbove";
-    public bool IsStateful => true;
 
     public IEnumerable<SustainedEpisodeModel> EvaluateSeries(RuleEntity rule, IEnumerable<ReadingEntity> orderedSeries)
     {

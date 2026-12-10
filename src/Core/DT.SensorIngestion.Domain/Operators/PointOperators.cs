@@ -1,9 +1,8 @@
 namespace DT.SensorIngestion.Domain.Operators;
 
-public sealed class GreaterThanOperator : IOperator
+public sealed class GreaterThanOperator : IPointOperator
 {
     public string Name => "GreaterThan";
-    public bool IsStateful => false;
 
     public RuleViolationModel? EvaluatePoint(RuleEntity rule, ReadingEntity reading)
     {
@@ -19,10 +18,9 @@ public sealed class GreaterThanOperator : IOperator
     internal static string Format(decimal value) => value.ToString(CultureInfo.InvariantCulture);
 }
 
-public sealed class GreaterThanOrEqualOperator : IOperator
+public sealed class GreaterThanOrEqualOperator : IPointOperator
 {
     public string Name => "GreaterThanOrEqual";
-    public bool IsStateful => false;
 
     public RuleViolationModel? EvaluatePoint(RuleEntity rule, ReadingEntity reading)
     {
@@ -33,10 +31,9 @@ public sealed class GreaterThanOrEqualOperator : IOperator
     }
 }
 
-public sealed class LessThanOperator : IOperator
+public sealed class LessThanOperator : IPointOperator
 {
     public string Name => "LessThan";
-    public bool IsStateful => false;
 
     public RuleViolationModel? EvaluatePoint(RuleEntity rule, ReadingEntity reading)
     {
@@ -47,10 +44,9 @@ public sealed class LessThanOperator : IOperator
     }
 }
 
-public sealed class LessThanOrEqualOperator : IOperator
+public sealed class LessThanOrEqualOperator : IPointOperator
 {
     public string Name => "LessThanOrEqual";
-    public bool IsStateful => false;
 
     public RuleViolationModel? EvaluatePoint(RuleEntity rule, ReadingEntity reading)
     {
@@ -61,10 +57,9 @@ public sealed class LessThanOrEqualOperator : IOperator
     }
 }
 
-public sealed class EqualOperator : IOperator
+public sealed class EqualOperator : IPointOperator
 {
     public string Name => "Equal";
-    public bool IsStateful => false;
 
     public RuleViolationModel? EvaluatePoint(RuleEntity rule, ReadingEntity reading)
     {
@@ -75,10 +70,9 @@ public sealed class EqualOperator : IOperator
     }
 }
 
-public sealed class BetweenOperator : IOperator
+public sealed class BetweenOperator : IPointOperator
 {
     public string Name => "Between";
-    public bool IsStateful => false;
 
     public RuleViolationModel? EvaluatePoint(RuleEntity rule, ReadingEntity reading)
     {

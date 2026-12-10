@@ -3,6 +3,7 @@ namespace DT.SensorIngestion.Tests.Domain;
 public class DomainTests
 {
     private static readonly IEnumerable<IOperator> Operators = OperatorFactory.Create();
+    private static readonly IEnumerable<IPointOperator> PointOperators = Operators.OfType<IPointOperator>().ToList();
     private static readonly TimeSpan Cooldown = TimeSpan.FromMinutes(5);
 
     [Fact]
@@ -51,9 +52,9 @@ public class DomainTests
         Assert.Null(Eval("Equal", reading, threshold: 70.1m));
 
         var between = new RuleEntity("b", "b", true, "temperature", null, "Between", null, 1m, 3m, null);
-        Assert.NotNull(Operators.Single(o => o.Name == "Between").EvaluatePoint(between, reading with { Value = 1m }));
-        Assert.NotNull(Operators.Single(o => o.Name == "Between").EvaluatePoint(between, reading with { Value = 3m }));
-        Assert.Null(Operators.Single(o => o.Name == "Between").EvaluatePoint(between, reading with { Value = 0m }));
+        Assert.NotNull(PointOperators.Single(o => o.Name == "Between").EvaluatePoint(between, reading with { Value = 1m }));
+        Assert.NotNull(PointOperators.Single(o => o.Name == "Between").EvaluatePoint(between, reading with { Value = 3m }));
+        Assert.Null(PointOperators.Single(o => o.Name == "Between").EvaluatePoint(between, reading with { Value = 0m }));
     }
 
     [Fact]
@@ -191,7 +192,7 @@ public class DomainTests
     private static RuleViolationModel? Eval(string name, ReadingEntity reading, decimal threshold)
     {
         var rule = new RuleEntity("r", "r", true, reading.Metric, null, name, threshold, null, null, null);
-        return Operators.Single(o => o.Name == name).EvaluatePoint(rule, reading);
+        return PointOperators.Single(o => o.Name == name).EvaluatePoint(rule, reading);
     }
 
     private static ReadingEntity Sample(decimal value) =>
