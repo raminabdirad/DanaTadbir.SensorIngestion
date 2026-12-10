@@ -15,6 +15,8 @@ public sealed class SqliteRepo : ISensorRepo, IDisposable
         EnsureSchema();
     }
 
+    // I use INSERT OR IGNORE against the primary key (device_id, metric, ts, seq) so a re-run of the same file cannot add
+    // a second copy of a reading. The return value tells the caller whether the row was new.
     public bool TryInsertReading(ReadingEntity reading)
     {
         using var command = _connection.CreateCommand();
@@ -27,6 +29,9 @@ public sealed class SqliteRepo : ISensorRepo, IDisposable
         return command.ExecuteNonQuery() == 1;
     }
 
+    // I delete and rewrite inside one transaction. Rule results and alerts depend on the current rules and file, so
+    // merging them with an older run could leave stale rows behind. With a transaction, a failure halfway through
+    // rolls back, and a reader never sees a half-written table.
     public void ReplaceRuleResults(IEnumerable<ReadingEvaluationModel> evaluations)
     {
         using var transaction = _connection.BeginTransaction();
@@ -86,6 +91,9 @@ public sealed class SqliteRepo : ISensorRepo, IDisposable
         transaction.Commit();
     }
 
+    // I join readings to rule_results and keep only acceptable ones, so unacceptable readings never reach aggregation.
+    // The range is [from, to), as the task states. ts is a fixed-width text value, so comparing the strings orders
+    // the rows the same way event time does.
     public IList<ReadingEntity> GetAcceptableReadings(string deviceId, string metric, DateTimeOffset from, DateTimeOffset to)
     {
         using var command = _connection.CreateCommand();
@@ -152,6 +160,8 @@ public sealed class SqliteRepo : ISensorRepo, IDisposable
 
     public int CountAlerts() => Scalar("SELECT COUNT(*) FROM alerts;");
 
+    // I clear the connection pool as well as closing the connection. Without it, Microsoft.Data.Sqlite can keep the
+    // file open after Dispose, which locks the database file and stops tests from deleting their temporary database.
     public void Dispose()
     {
         _connection.Close();
@@ -159,6 +169,10 @@ public sealed class SqliteRepo : ISensorRepo, IDisposable
         _connection.Dispose();
     }
 
+    // I create the schema on open, so a first run needs no setup step and no manual database file.
+    // value and peak are stored as TEXT. SQLite has no decimal type, and a REAL column would turn 69.01 into a
+    // binary double, so I keep the exact decimal text and parse it back with the invariant culture.
+    // The alerts key (rule, device, metric, start) is a second line of defence for idempotency, on top of the delete-and-rewrite.
     private void EnsureSchema()
     {
         using var command = _connection.CreateCommand();

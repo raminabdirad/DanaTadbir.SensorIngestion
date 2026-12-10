@@ -22,6 +22,8 @@ public sealed class ProcessReadingsUseCase
 
         foreach (var line in lines)
         {
+            // I reject bad rows here, before deduplication and evaluation, so an invalid or duplicate row can never be
+            // counted as "unacceptable". Rejection is a data-quality problem. Unacceptable is a rule outcome.
             var result = ReadingParser.Parse(line);
             if (!result.ParsedJson || result.Reading is null)
             {
@@ -36,9 +38,15 @@ public sealed class ProcessReadingsUseCase
             valid.Add(result.Reading);
         }
 
+        // I deduplicate in memory first, and the database primary key backs that up. The in-memory pass gives the report
+        // an exact "duplicates removed" count. The key makes a re-run of the same file harmless even if this step was skipped.
         var stored = DeduplicationHelper.FirstWins(valid, out var removed);
         foreach (var reading in stored)
             _repo.TryInsertReading(reading);
+
+        // I evaluate the whole deduplicated file in one go, then replace the stored rule results and alerts. Both are
+        // derived data, so rewriting them from scratch on every run is simpler and safer than trying to merge with an
+        // earlier run's output. It also keeps the idempotency promise: same input and rules give the same stored state.
 
         var evaluation = EvaluationEngine.Evaluate(stored, rules, _operators, alertCooldown);
         _repo.ReplaceRuleResults(evaluation.Evaluations);

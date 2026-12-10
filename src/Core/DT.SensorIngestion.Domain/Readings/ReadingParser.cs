@@ -1,5 +1,8 @@
 namespace DT.SensorIngestion.Domain.Readings;
 
+// I keep "the JSON was well formed" separate from "the reading is valid" on purpose. The processing report counts a
+// row with valid JSON but bad content (e.g. value: null) as parsed and also as invalid. A row that is not even JSON
+// is neither. One boolean cannot express all three outcomes, so I return the flag, the reading and the reason.
 public readonly record struct LineParseModel(bool ParsedJson, ReadingEntity? Reading, string? Reason);
 
 public static class ReadingParser
@@ -37,7 +40,7 @@ public static class ReadingParser
 
             if (!root.TryGetProperty("value", out var valueElement)
                 || valueElement.ValueKind != JsonValueKind.Number
-                || !valueElement.TryGetDecimal(out var value))
+                || !valueElement.TryGetDecimal(out var value)) // I read decimal, not double, so a threshold comparison like "> 80" has no floating point surprises.
             {
                 return new(true, null, "value is missing or not a number.");
             }
@@ -59,6 +62,8 @@ public static class ReadingParser
         if (string.IsNullOrWhiteSpace(text))
             return false;
 
+        // I require an explicit UTC marker instead of accepting any parseable date. A timestamp with no offset would be
+        // read in the machine's local zone, and the same file could then produce different alerts on different hosts.
         var explicitUtc = text.EndsWith("Z", StringComparison.Ordinal) || text.EndsWith("+00:00", StringComparison.Ordinal);
         if (!explicitUtc)
             return false;
