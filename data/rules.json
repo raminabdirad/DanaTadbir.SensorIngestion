@@ -1,0 +1,53 @@
+[
+  {
+    "id": "overheating-sustained",
+    "name": "Overheating Sustained",
+    "deviceId": "PUMP-01",
+    "metric": "temperature",
+    "operator": "SustainedAbove",
+    "threshold": 80,
+    "durationSeconds": 30,
+    "enabled": true
+  },
+  {
+    "id": "temp-spike",
+    "name": "Temperature Spike",
+    "metric": "temperature",
+    "operator": "GreaterThan",
+    "threshold": 80,
+    "enabled": true
+  },
+  {
+    "id": "vibration-sentinel",
+    "name": "Vibration Sentinel",
+    "metric": "vibration",
+    "operator": "LessThan",
+    "threshold": -100,
+    "enabled": true
+  },
+  {
+    "id": "negative-pressure",
+    "name": "Negative Pressure",
+    "metric": "pressure",
+    "operator": "LessThan",
+    "threshold": 0,
+    "enabled": true
+  },
+  {
+    "id": "pump02-hot",
+    "name": "Pump 02 Hot",
+    "deviceId": "PUMP-02",
+    "metric": "temperature",
+    "operator": "GreaterThan",
+    "threshold": 74,
+    "enabled": true
+  },
+  {
+    "id": "disabled-demo",
+    "name": "Disabled Demo",
+    "metric": "temperature",
+    "operator": "GreaterThan",
+    "threshold": 0,
+    "enabled": false
+  }
+]
