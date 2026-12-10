@@ -8,11 +8,11 @@ try
         return 1;
 
     var flags = ParseFlags(args.Skip(1).ToArray());
-    return args[0] switch
-    {
-        "process" => Process(flags),
-        _ => Unknown(args[0])
-    };
+
+    if (args[0] == "process")
+        return Process(flags);
+    else
+        return Unknown(args[0]);
 }
 catch (Exception ex)
 {
