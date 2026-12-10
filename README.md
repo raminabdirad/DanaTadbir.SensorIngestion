@@ -31,12 +31,12 @@ Requires the .NET 8 SDK.
 | `src/Core` | `DT.SensorIngestion.Domain` | Readings, rules, operators, classification, aggregation. No I/O. |
 | `src/Core` | `DT.SensorIngestion.Application` | `ProcessReadingsUseCase`, `AggregateReadingsUseCase`, and `ISensorRepo`. |
 | `src/Infrastructure` | `DT.SensorIngestion.Infrastructure` | `SqliteRepo` (`Microsoft.Data.Sqlite` only) and the rules file loader. |
-| `src/Presentation` | `DT.SensorIngestion.Presentation.Common` | `configRegistry.json` and the typed settings: the absolute file paths, the alert cooldown, and every route and query parameter name the API uses. Messages and log lines are written in code. |
-| `src/Presentation` | `DT.SensorIngestion.Cli` | Composition root for `process`. |
-| `src/Presentation` | `DT.SensorIngestion.Api` | `GET /aggregate` and `GET /alerts`. Composition root for queries. |
+| `src/Presentation` | `DT.SensorIngestion.Presentation.Common` | `configRegistry.json`, the typed settings, and `AddSensorIngestion`, the registration both hosts call. Messages and log lines are written in code. |
+| `src/Presentation` | `DT.SensorIngestion.Cli` | Composition root for processing. Adds the console logger and `ProcessReadingsUseCase` on top of the shared registration. |
+| `src/Presentation` | `DT.SensorIngestion.Api` | `GET /aggregate` and `GET /alerts`. Resolves the query use cases from the host container. |
 | `tests` | `DT.SensorIngestion.Tests` | xUnit. |
 
-Cli and Api depend on Application, Infrastructure, and Presentation.Common. Application depends on Domain. Infrastructure implements `ISensorRepo`. Domain depends on nothing outward.
+Cli and Api depend on Application, Infrastructure, and Presentation.Common. Presentation.Common references Application and Infrastructure as well, because `AddSensorIngestion` names `SqliteRepo` and the use cases. Application depends on Domain. Infrastructure implements `ISensorRepo`. Domain depends on nothing outward.
 
 ## Why these choices
 
@@ -55,7 +55,7 @@ There is no port for the file system. The CLI reads `readings.jsonl` and asks `R
 - A new operator is a new class registered in `OperatorFactory.Create`. `EvaluationEngine` looks operators up by name. A new input source implements `IReadingSource`. A new aggregation implements `IAggregator`.
 - Point operators are interchangeable behind `IOperator.EvaluatePoint`. `SustainedAbove` is the stateful implementation of the same interface and is selected with `IsStateful`.
 - `ISensorRepo` only has the operations the use cases need. It is not `IRepository<T>`.
-- Use cases take `ISensorRepo`. `SqliteRepo` is constructed in the CLI and the API.
+- Use cases take their ports by constructor. `AddSensorIngestion` registers `SqliteRepo` as scoped, `TimeBucketAggregator` and the operators as singletons, and the two query use cases as scoped. A host setting named `Database:FilePath` overrides the database path in `configRegistry.json`. The CLI registers `ConsoleProcessLogger` and `ProcessReadingsUseCase` itself, because processing is not an API service. API tests replace the `ISensorRepo` registration with a database of their own.
 
 ## Rule model
 

@@ -1,2 +1,12 @@
 global using System.Text.Json;
+global using DT.SensorIngestion.Application.Aggregation;
+global using DT.SensorIngestion.Application.Alerts;
+global using DT.SensorIngestion.Application.Repo;
+global using DT.SensorIngestion.Domain.Aggregation;
 global using DT.SensorIngestion.Domain.Evaluation;
+global using DT.SensorIngestion.Domain.Operators;
+global using DT.SensorIngestion.Infrastructure.Repo;
+global using DT.SensorIngestion.Presentation.Common;
+global using DT.SensorIngestion.Presentation.Common.DependencyInjection;
+global using Microsoft.Extensions.Configuration;
+global using Microsoft.Extensions.DependencyInjection;

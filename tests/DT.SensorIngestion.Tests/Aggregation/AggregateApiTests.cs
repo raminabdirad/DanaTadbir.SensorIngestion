@@ -10,7 +10,8 @@ public class AggregateApiTests : IClassFixture<WebApplicationFactory<Api.Program
     }
 
     private HttpClient CreateClient(string databasePath) =>
-        _factory.WithWebHostBuilder(host => host.UseSetting("Database:FilePath", databasePath)).CreateClient();
+        _factory.WithWebHostBuilder(host => host.ConfigureServices(services =>
+            services.AddScoped<ISensorRepo>(_ => new SqliteRepo(databasePath)))).CreateClient();
 
     [Fact]
     public async Task Get_aggregate_returns_acceptable_buckets()

@@ -16,8 +16,14 @@ static int Run(ConfigModel cfg)
     var processing = cfg.Processing;
     var rules = RulesFileLoader.Load(processing.RulesPath);
 
-    using var repo = new SqliteRepo(cfg.Database.FilePath);
-    var report = new ProcessReadingsUseCase(repo, OperatorFactory.Create(), new ConsoleProcessLogger()).Execute(
+    var services = new ServiceCollection();
+    services.AddSensorIngestion(cfg);
+    services.AddSingleton<IProcessLogger, ConsoleProcessLogger>();
+    services.AddScoped<ProcessReadingsUseCase>();
+
+    using var provider = services.BuildServiceProvider();
+    using var scope = provider.CreateScope();
+    var report = scope.ServiceProvider.GetRequiredService<ProcessReadingsUseCase>().Execute(
         new FileReadingSource(processing.ReadingsPath),
         rules,
         processing.AlertCooldown,

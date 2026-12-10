@@ -2,9 +2,10 @@ var settings = ConfigLoader.Load();
 var api = settings.Api;
 
 var builder = WebApplication.CreateBuilder(args);
+builder.Services.AddSensorIngestion(settings);
 var app = builder.Build();
 
-app.MapGet(api.AggregateRoute, (HttpRequest request) =>
+app.MapGet(api.AggregateRoute, (HttpRequest request, AggregateReadingsUseCase aggregate) =>
 {
     var query = request.Query;
     if (!TryRequired(query, api.DeviceParameter, out var deviceId, out var error)
@@ -19,8 +20,7 @@ app.MapGet(api.AggregateRoute, (HttpRequest request) =>
         && (!int.TryParse(bucketText, NumberStyles.Integer, CultureInfo.InvariantCulture, out bucketSeconds) || bucketSeconds <= 0))
         return BadRequest($"{api.BucketSecondsParameter} must be a positive integer.");
 
-    using var repo = OpenRepo();
-    var buckets = new AggregateReadingsUseCase(repo, new TimeBucketAggregator()).Execute(deviceId, metric, from, to, bucketSeconds);
+    var buckets = aggregate.Execute(deviceId, metric, from, to, bucketSeconds);
     return Results.Json(buckets.Select(bucket => new
     {
         start = bucket.BucketStart,
@@ -31,15 +31,14 @@ app.MapGet(api.AggregateRoute, (HttpRequest request) =>
     }));
 });
 
-app.MapGet(api.AlertsRoute, (HttpRequest request) =>
+app.MapGet(api.AlertsRoute, (HttpRequest request, ReadAlertsUseCase readAlerts) =>
 {
     var query = request.Query;
     if (!TryOptionalUtc(query, api.FromParameter, out var from, out var error)
         || !TryOptionalUtc(query, api.ToParameter, out var to, out error))
         return BadRequest(error);
 
-    using var repo = OpenRepo();
-    var alerts = new ReadAlertsUseCase(repo).Execute(
+    var alerts = readAlerts.Execute(
         Optional(query, api.DeviceParameter),
         Optional(query, api.MetricParameter),
         Optional(query, api.RuleParameter),
@@ -57,9 +56,6 @@ app.MapGet(api.AlertsRoute, (HttpRequest request) =>
 });
 
 app.Run();
-
-// "Database:FilePath" is host configuration (environment variable, command line, or test host), not a request parameter.
-SqliteRepo OpenRepo() => new(app.Configuration["Database:FilePath"] ?? settings.Database.FilePath);
 
 string? Optional(IQueryCollection query, string name)
 {
