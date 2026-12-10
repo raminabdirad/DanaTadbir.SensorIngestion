@@ -1,8 +1,5 @@
 try
 {
-    if (args.Length > 0)
-        throw new ArgumentException($"Unexpected argument '{args[0]}'. All paths are set in configRegistry.json.");
-
     return Run(ConfigLoader.Load());
 }
 catch (Exception ex)
@@ -13,8 +10,8 @@ catch (Exception ex)
 
 static int Run(ConfigModel cfg)
 {
-    var processing = cfg.Processing;
-    var rules = RulesFileLoader.Load(processing.RulesPath);
+    var cfgProcessing = cfg.Processing;
+    var rules = RulesFileLoader.Load(cfgProcessing.RulesPath);
 
     var services = new ServiceCollection();
     services.AddSensorIngestion(cfg);
@@ -24,10 +21,10 @@ static int Run(ConfigModel cfg)
     using var provider = services.BuildServiceProvider();
     using var scope = provider.CreateScope();
     var report = scope.ServiceProvider.GetRequiredService<ProcessReadingsUseCase>().Execute(
-        new FileReadingSource(processing.ReadingsPath),
+        new FileReadingSource(cfgProcessing.ReadingsPath),
         rules,
-        processing.AlertCooldown,
-        new ProcessLogSettings(processing.RejectedLineMaxLength, processing.TimestampFormat));
+        cfgProcessing.AlertCooldown,
+        new(cfgProcessing.RejectedLineMaxLength, cfgProcessing.TimestampFormat));
     Console.WriteLine(ProcessReportFormatHelper.Format(report));
     return 0;
 }

@@ -2,9 +2,8 @@ namespace DT.SensorIngestion.Presentation.Common;
 
 public static class ConfigLoader
 {
-    private const string FileName = "configRegistry.json";
-
-    private static readonly JsonSerializerOptions JsonOptions = new()
+    const string FileName = "configRegistry.json";
+    static readonly JsonSerializerOptions JsonOptions = new()
     {
         PropertyNameCaseInsensitive = true,
         ReadCommentHandling = JsonCommentHandling.Skip,
@@ -23,7 +22,7 @@ public static class ConfigLoader
         return config;
     }
 
-    private static void RequireAbsolute(string path, string name)
+    static void RequireAbsolute(string path, string name)
     {
         if (!Path.IsPathFullyQualified(path))
             throw new InvalidOperationException($"{name} must be an absolute path, but is '{path}'.");
