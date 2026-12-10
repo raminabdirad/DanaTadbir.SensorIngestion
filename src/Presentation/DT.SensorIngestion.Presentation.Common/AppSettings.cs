@@ -17,6 +17,8 @@ public sealed class AppSettings
 
     public required CliSettings Cli { get; init; }
 
+    public required ProcessingSettings Processing { get; init; }
+
     public required ApiSettings Api { get; init; }
 
     public static AppSettings Load()

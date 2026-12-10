@@ -33,10 +33,20 @@ static int Process(ProcessCommandOptions options, AppSettings settings)
     var rules = RulesFileLoader.Load(rulesPath);
 
     using var store = new SqliteStore(databasePath);
-    var outcome = new ProcessReadingsUseCase(store, OperatorSet.Create()).Execute(lines, rules);
+    var processing = settings.Processing;
+    var outcome = new ProcessReadingsUseCase(store, OperatorSet.Create()).Execute(
+        lines,
+        rules,
+        processing.AlertCooldown,
+        new ProcessLogSettings(
+            processing.RejectedLineMaxLength,
+            processing.TimestampFormat,
+            processing.RejectedLog,
+            processing.EpisodeLog,
+            processing.AlertLog));
     foreach (var line in outcome.LogLines)
         Console.WriteLine(line);
-    Console.WriteLine(outcome.Report.Format());
+    Console.WriteLine(processing.FormatReport(outcome.Report));
     return 0;
 }
 

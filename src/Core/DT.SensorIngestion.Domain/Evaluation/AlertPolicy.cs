@@ -2,8 +2,6 @@ namespace DT.SensorIngestion.Domain;
 
 public static class AlertPolicy
 {
-    public static readonly TimeSpan DefaultCooldown = TimeSpan.FromMinutes(5);
-
     public static IReadOnlyList<Alert> Select(IReadOnlyList<SustainedEpisode> episodes, TimeSpan cooldown)
     {
         var alerts = new List<Alert>();

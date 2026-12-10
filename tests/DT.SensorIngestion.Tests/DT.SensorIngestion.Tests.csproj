@@ -23,6 +23,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\..\src\Presentation\DT.SensorIngestion.Api\DT.SensorIngestion.Api.csproj" />
+    <ProjectReference Include="..\..\src\Presentation\DT.SensorIngestion.Presentation.Common\DT.SensorIngestion.Presentation.Common.csproj" />
     <ProjectReference Include="..\..\src\Core\DT.SensorIngestion.Domain\DT.SensorIngestion.Domain.csproj" />
     <ProjectReference Include="..\..\src\Core\DT.SensorIngestion.Application\DT.SensorIngestion.Application.csproj" />
     <ProjectReference Include="..\..\src\Infrastructure\DT.SensorIngestion.Infrastructure\DT.SensorIngestion.Infrastructure.csproj" />

@@ -25,7 +25,7 @@ public class PipelineTests
         {
             using (var store = new SqliteStore(db))
             {
-                var first = new ProcessReadingsUseCase(store, OperatorSet.Create()).Execute(lines, rules);
+                var first = ProcessRunner.Run(store, lines, rules);
                 Assert.Equal(2, first.Report.StoredReadings);
                 Assert.Equal(1, first.Report.DuplicatesRemoved);
                 Assert.Equal(2, store.CountReadings());
@@ -34,7 +34,7 @@ public class PipelineTests
 
             using (var store = new SqliteStore(db))
             {
-                var second = new ProcessReadingsUseCase(store, OperatorSet.Create()).Execute(lines, rules);
+                var second = ProcessRunner.Run(store, lines, rules);
                 Assert.Equal(2, second.Report.StoredReadings);
                 Assert.Equal(2, store.CountReadings());
                 var kept = store.GetAcceptableReadings("PUMP-02", "temperature", DateTimeOffset.Parse("2025-06-01T08:26:00Z"), DateTimeOffset.Parse("2025-06-01T08:26:10Z"));
@@ -65,7 +65,7 @@ public class PipelineTests
         try
         {
             using var store = new SqliteStore(db);
-            new ProcessReadingsUseCase(store, OperatorSet.Create()).Execute(lines, rules);
+            ProcessRunner.Run(store, lines, rules);
             var buckets = new AggregateReadingsUseCase(store).Execute(
                 "FAN-03",
                 "temperature",
@@ -95,7 +95,7 @@ public class PipelineTests
         try
         {
             using var store = new SqliteStore(db);
-            var outcome = new ProcessReadingsUseCase(store, OperatorSet.Create()).Execute(lines, rules);
+            var outcome = ProcessRunner.Run(store, lines, rules);
             var report = outcome.Report;
 
             Assert.Equal(2150, report.TotalLinesRead);
@@ -112,7 +112,7 @@ public class PipelineTests
             Assert.Equal(2103, store.CountReadings());
             Assert.Equal(0, store.CountAlerts());
 
-            var second = new ProcessReadingsUseCase(store, OperatorSet.Create()).Execute(lines, rules);
+            var second = ProcessRunner.Run(store, lines, rules);
             Assert.Equal(report, second.Report);
             Assert.Equal(2103, store.CountReadings());
             Assert.Equal(0, store.CountAlerts());

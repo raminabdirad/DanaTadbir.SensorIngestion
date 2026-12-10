@@ -89,7 +89,7 @@ State is per rule, device, and metric, because two thresholds on one series need
 
 ## Alerts and cooldown
 
-`SustainedAbove` returns episodes. Alerts are produced from those episodes. After an alert for a `(rule, device, metric)`, the next qualifying episode becomes another alert only when its start is more than 5 minutes after the previous alert's end. A gap of 5 minutes or less suppresses the later alert and does not change the earlier alert's end or peak.
+`SustainedAbove` returns episodes. Alerts are produced from those episodes. After an alert for a `(rule, device, metric)`, the next qualifying episode becomes another alert only when its start is more than `processing.alertCooldownMinutes` (5) after the previous alert's end. A gap of that long or less suppresses the later alert and does not change the earlier alert's end or peak.
 
 Classification still marks every strictly-above sample inside a qualifying episode, including an episode whose alert was suppressed. The sample that ends the episode is not a `SustainedAbove` violation. A stretch shorter than 30 seconds is not one either. Point-rule violations are combined with those episode violations. One reading can violate more than one rule, so `rule violations` can exceed `unacceptable readings`.
 

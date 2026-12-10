@@ -14,12 +14,12 @@ public sealed class ProcessReadingsUseCase
         _operators = operators;
     }
 
-    public ProcessOutcome Execute(IReadOnlyList<string> lines, IReadOnlyList<Rule> rules)
+    public ProcessOutcome Execute(IReadOnlyList<string> lines, IReadOnlyList<Rule> rules, TimeSpan alertCooldown, ProcessLogSettings logs)
     {
         var parsed = 0;
         var invalid = 0;
         var valid = new List<Reading>();
-        var logs = new List<string>();
+        var logLines = new List<string>();
 
         foreach (var line in lines)
         {
@@ -27,7 +27,7 @@ public sealed class ProcessReadingsUseCase
             if (!result.ParsedJson || result.Reading is null)
             {
                 invalid++;
-                logs.Add($"WARN rejected: {result.Reason} line={Trim(line)}");
+                logLines.Add(string.Format(logs.RejectedLog, result.Reason, Trim(line, logs.RejectedLineMaxLength)));
                 if (result.ParsedJson)
                     parsed++;
                 continue;
@@ -41,20 +41,32 @@ public sealed class ProcessReadingsUseCase
         foreach (var reading in stored)
             _store.TryInsertReading(reading);
 
-        var evaluation = EvaluationEngine.Evaluate(stored, rules, _operators, AlertPolicy.DefaultCooldown);
+        var evaluation = EvaluationEngine.Evaluate(stored, rules, _operators, alertCooldown);
         _store.ReplaceRuleResults(evaluation.Evaluations);
         _store.ReplaceAlerts(evaluation.Alerts);
 
         foreach (var episode in evaluation.QualifyingEpisodes)
         {
-            logs.Add(
-                $"INFO sustained episode rule={episode.RuleId} device={episode.DeviceId} metric={episode.Metric} start={Format(episode.StartTs)} end={Format(episode.EndTs)} peak={episode.Peak.ToString(CultureInfo.InvariantCulture)}");
+            logLines.Add(string.Format(
+                logs.EpisodeLog,
+                episode.RuleId,
+                episode.DeviceId,
+                episode.Metric,
+                Format(episode.StartTs, logs.TimestampFormat),
+                Format(episode.EndTs, logs.TimestampFormat),
+                episode.Peak.ToString(CultureInfo.InvariantCulture)));
         }
 
         foreach (var alert in evaluation.Alerts)
         {
-            logs.Add(
-                $"INFO alert raised rule={alert.RuleId} device={alert.DeviceId} metric={alert.Metric} start={Format(alert.StartTs)} end={Format(alert.EndTs)} peak={alert.Peak.ToString(CultureInfo.InvariantCulture)}");
+            logLines.Add(string.Format(
+                logs.AlertLog,
+                alert.RuleId,
+                alert.DeviceId,
+                alert.Metric,
+                Format(alert.StartTs, logs.TimestampFormat),
+                Format(alert.EndTs, logs.TimestampFormat),
+                alert.Peak.ToString(CultureInfo.InvariantCulture)));
         }
 
         var acceptable = evaluation.Evaluations.Count(e => e.Acceptable);
@@ -71,11 +83,11 @@ public sealed class ProcessReadingsUseCase
             evaluation.RuleViolations,
             evaluation.Alerts.Count);
 
-        return new ProcessOutcome(report, logs);
+        return new ProcessOutcome(report, logLines);
     }
 
-    static string Trim(string line) => line.Length <= 80 ? line : line[..80];
+    static string Trim(string line, int maxLength) => line.Length <= maxLength ? line : line[..maxLength];
 
-    static string Format(DateTimeOffset timestamp) =>
-        timestamp.ToUniversalTime().ToString("yyyy-MM-dd'T'HH:mm:ss'Z'", CultureInfo.InvariantCulture);
+    static string Format(DateTimeOffset timestamp, string format) =>
+        timestamp.ToUniversalTime().ToString(format, CultureInfo.InvariantCulture);
 }

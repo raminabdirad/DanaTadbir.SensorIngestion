@@ -5,6 +5,7 @@ namespace DT.SensorIngestion.Tests;
 public class DomainTests
 {
     private static readonly IReadOnlyList<IOperator> Operators = OperatorSet.Create();
+    private static readonly TimeSpan Cooldown = TimeSpan.FromMinutes(5);
 
     [Fact]
     public void Parser_rejects_malformed_and_semantic_rows_and_keeps_extra_fields()
@@ -66,7 +67,7 @@ public class DomainTests
             new Rule("pump", "pump", true, "temperature", "PUMP-02", "GreaterThan", 10m, null, null, null)
         };
 
-        var pump01 = EvaluationEngine.Evaluate([Sample(50m)], rules, Operators, AlertPolicy.DefaultCooldown);
+        var pump01 = EvaluationEngine.Evaluate([Sample(50m)], rules, Operators, Cooldown);
         Assert.True(pump01.Evaluations[0].Acceptable);
         Assert.Equal(0, pump01.RuleEvaluationsPerformed);
 
@@ -74,7 +75,7 @@ public class DomainTests
             [Sample(50m) with { DeviceId = "PUMP-02" }],
             rules,
             Operators,
-            AlertPolicy.DefaultCooldown);
+            Cooldown);
         Assert.False(pump02.Evaluations[0].Acceptable);
         Assert.Equal("pump", pump02.Evaluations[0].Violations[0].RuleId);
     }
@@ -128,13 +129,13 @@ public class DomainTests
         var exact = Episode(Utc("2025-06-01T08:05:40Z"), Utc("2025-06-01T08:06:20Z"), 92m);
         var sixMinutes = Episode(Utc("2025-06-01T08:06:41Z"), Utc("2025-06-01T08:07:20Z"), 93m);
 
-        var suppressed = AlertPolicy.Select([first, fourMinutes], AlertPolicy.DefaultCooldown);
+        var suppressed = AlertPolicy.Select([first, fourMinutes], Cooldown);
         Assert.Single(suppressed);
 
-        var exactGap = AlertPolicy.Select([first, exact], AlertPolicy.DefaultCooldown);
+        var exactGap = AlertPolicy.Select([first, exact], Cooldown);
         Assert.Single(exactGap);
 
-        var separate = AlertPolicy.Select([first, sixMinutes], AlertPolicy.DefaultCooldown);
+        var separate = AlertPolicy.Select([first, sixMinutes], Cooldown);
         Assert.Equal(2, separate.Count);
         Assert.Equal(90m, separate[0].Peak);
         Assert.Equal(93m, separate[1].Peak);
@@ -145,7 +146,7 @@ public class DomainTests
     {
         var rules = new[] { Sustained() };
         var readings = new[] { At(0, 81m), At(10, 82m), At(20, 83m), At(30, 70m) };
-        var outcome = EvaluationEngine.Evaluate(readings, rules, Operators, AlertPolicy.DefaultCooldown);
+        var outcome = EvaluationEngine.Evaluate(readings, rules, Operators, Cooldown);
 
         Assert.Single(outcome.Alerts);
         Assert.Equal(3, outcome.Evaluations.Count(e => !e.Acceptable));
@@ -162,7 +163,7 @@ public class DomainTests
             At(0, 81m), At(10, 81m), At(20, 81m), At(30, 70m),
             At(70, 82m), At(80, 82m), At(90, 82m), At(100, 70m)
         };
-        var outcome = EvaluationEngine.Evaluate(readings, rules, Operators, AlertPolicy.DefaultCooldown);
+        var outcome = EvaluationEngine.Evaluate(readings, rules, Operators, Cooldown);
         Assert.Single(outcome.Alerts);
         Assert.Equal(6, outcome.Evaluations.Count(e => !e.Acceptable));
     }

@@ -33,7 +33,7 @@ public class AggregateApiTests : IClassFixture<WebApplicationFactory<Program>>
         try
         {
             using (var store = new SqliteStore(db))
-                new ProcessReadingsUseCase(store, OperatorSet.Create()).Execute(lines, rules);
+                ProcessRunner.Run(store, lines, rules);
 
             var response = await _client.GetAsync(
                 "/aggregate?device=FAN-03&metric=temperature&from=2025-06-01T08:13:00Z&to=2025-06-01T08:14:00Z&bucketSeconds=60&db="

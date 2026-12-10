@@ -9,6 +9,8 @@ public class AppSettingsTests
     {
         var settings = AppSettings.Load();
 
+        Assert.Equal(5, settings.Processing.AlertCooldownMinutes);
+        Assert.Equal(80, settings.Processing.RejectedLineMaxLength);
         Assert.Equal("process", settings.Cli.ProcessCommand);
         Assert.Equal("/aggregate", settings.Api.AggregateRoute);
         Assert.False(string.IsNullOrWhiteSpace(settings.Database.FilePath));
