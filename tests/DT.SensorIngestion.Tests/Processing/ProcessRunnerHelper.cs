@@ -13,7 +13,7 @@ internal static class ProcessRunnerHelper
             new LineReadingSource(lines),
             rules,
             processing.AlertCooldown,
-            new ProcessLogSettings(processing.RejectedLineMaxLength, processing.TimestampFormat));
+            new ProcessLogConfig(processing.RejectedLineMaxLength, processing.TimestampFormat));
     }
 
     private sealed class NullProcessLogger : IProcessLogger

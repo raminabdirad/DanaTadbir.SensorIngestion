@@ -13,43 +13,43 @@ public static class ReadingParser
         }
         catch (JsonException)
         {
-            return new LineParseModel(false, null, "Malformed JSON.");
+                return new(false, null, "Malformed JSON.");
         }
 
         using (document)
         {
             if (document.RootElement.ValueKind != JsonValueKind.Object)
-                return new LineParseModel(true, null, "JSON value is not an object.");
+                return new(true, null, "JSON value is not an object.");
 
             var root = document.RootElement;
             if (!TryString(root, "deviceId", out var deviceId))
-                return new LineParseModel(true, null, "deviceId is missing or blank.");
+                return new(true, null, "deviceId is missing or blank.");
 
             if (!TryString(root, "metric", out var metric))
-                return new LineParseModel(true, null, "metric is missing or blank.");
+                return new(true, null, "metric is missing or blank.");
 
             if (!root.TryGetProperty("ts", out var tsElement) || tsElement.ValueKind != JsonValueKind.String)
-                return new LineParseModel(true, null, "ts is missing or not a string.");
+                return new(true, null, "ts is missing or not a string.");
 
             var tsText = tsElement.GetString() ?? "";
             if (!TryParseUtc(tsText, out var timestamp))
-                return new LineParseModel(true, null, "ts is not an explicit UTC timestamp.");
+                return new(true, null, "ts is not an explicit UTC timestamp.");
 
             if (!root.TryGetProperty("value", out var valueElement)
                 || valueElement.ValueKind != JsonValueKind.Number
                 || !valueElement.TryGetDecimal(out var value))
             {
-                return new LineParseModel(true, null, "value is missing or not a number.");
+                return new(true, null, "value is missing or not a number.");
             }
 
             if (!root.TryGetProperty("seq", out var seqElement)
                 || seqElement.ValueKind != JsonValueKind.Number
                 || !seqElement.TryGetInt32(out var seq))
             {
-                return new LineParseModel(true, null, "seq is missing or not an integer.");
+                return new(true, null, "seq is missing or not an integer.");
             }
 
-            return new LineParseModel(true, new ReadingEntity(deviceId, metric, timestamp, value, seq), null);
+            return new(true, new(deviceId, metric, timestamp, value, seq), null);
         }
     }
 
@@ -69,7 +69,7 @@ public static class ReadingParser
         return timestamp.Offset == TimeSpan.Zero;
     }
 
-    private static bool TryString(JsonElement root, string name, out string value)
+    static bool TryString(JsonElement root, string name, out string value)
     {
         value = "";
         if (!root.TryGetProperty(name, out var element) || element.ValueKind != JsonValueKind.String)

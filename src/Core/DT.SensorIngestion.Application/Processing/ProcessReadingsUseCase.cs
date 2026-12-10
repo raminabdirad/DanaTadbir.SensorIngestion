@@ -13,7 +13,7 @@ public sealed class ProcessReadingsUseCase
         _logger = logger;
     }
 
-    public ProcessReportModel Execute(IReadingSource source, IList<RuleEntity> rules, TimeSpan alertCooldown, ProcessLogSettings logs)
+    public ProcessReportModel Execute(IReadingSource source, IList<RuleEntity> rules, TimeSpan alertCooldown, ProcessLogConfig cfg)
     {
         var lines = source.ReadLines();
         var parsed = 0;
@@ -26,7 +26,7 @@ public sealed class ProcessReadingsUseCase
             if (!result.ParsedJson || result.Reading is null)
             {
                 invalid++;
-                _logger.Warning($"rejected: {result.Reason} line={Trim(line, logs.RejectedLineMaxLength)}");
+                _logger.Warning($"rejected: {result.Reason} line={Trim(line, cfg.RejectedLineMaxLength)}");
                 if (result.ParsedJson)
                     parsed++;
                 continue;
@@ -48,7 +48,7 @@ public sealed class ProcessReadingsUseCase
         {
             _logger.Information(
                 $"sustained episode rule={episode.RuleId} device={episode.DeviceId} metric={episode.Metric} " +
-                $"start={Format(episode.StartTs, logs.TimestampFormat)} end={Format(episode.EndTs, logs.TimestampFormat)} " +
+                $"start={Format(episode.StartTs, cfg.TimestampFormat)} end={Format(episode.EndTs, cfg.TimestampFormat)} " +
                 $"peak={episode.Peak.ToString(CultureInfo.InvariantCulture)}");
         }
 
@@ -56,7 +56,7 @@ public sealed class ProcessReadingsUseCase
         {
             _logger.Information(
                 $"alert raised rule={alert.RuleId} device={alert.DeviceId} metric={alert.Metric} " +
-                $"start={Format(alert.StartTs, logs.TimestampFormat)} end={Format(alert.EndTs, logs.TimestampFormat)} " +
+                $"start={Format(alert.StartTs, cfg.TimestampFormat)} end={Format(alert.EndTs, cfg.TimestampFormat)} " +
                 $"peak={alert.Peak.ToString(CultureInfo.InvariantCulture)}");
         }
 
