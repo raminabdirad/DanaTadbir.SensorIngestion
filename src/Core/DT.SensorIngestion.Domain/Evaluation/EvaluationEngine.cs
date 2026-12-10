@@ -89,12 +89,12 @@ public static class EvaluationEngine
         return new(results, episodes, alerts, evaluations, violationCount);
     }
 
-    private static string SustainedReason(SustainedEpisodeModel episode)
+    static string SustainedReason(SustainedEpisodeModel episode)
     {
         var seconds = (episode.EndTs - episode.StartTs).TotalSeconds.ToString("0.###", CultureInfo.InvariantCulture);
         return $"Stayed above threshold from {Format(episode.StartTs)} to {Format(episode.EndTs)} ({seconds}s), peak {episode.Peak.ToString(CultureInfo.InvariantCulture)}.";
     }
 
-    private static string Format(DateTimeOffset timestamp) =>
+    static string Format(DateTimeOffset timestamp) =>
         timestamp.ToUniversalTime().ToString("yyyy-MM-dd'T'HH:mm:ss'Z'", CultureInfo.InvariantCulture);
 }

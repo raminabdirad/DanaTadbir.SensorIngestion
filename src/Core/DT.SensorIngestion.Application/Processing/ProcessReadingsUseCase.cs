@@ -66,7 +66,7 @@ public sealed class ProcessReadingsUseCase
         }
 
         var acceptable = evaluation.Evaluations.Count(e => e.Acceptable);
-        var report = new ProcessingReportModel(
+        var report = new ProcessReportModel(
             lines.Count,
             parsed,
             stored.Count,

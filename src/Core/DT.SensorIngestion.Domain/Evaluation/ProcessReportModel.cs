@@ -1,6 +1,6 @@
 namespace DT.SensorIngestion.Domain.Evaluation;
 
-public sealed record ProcessingReportModel(
+public sealed record ProcessReportModel(
     int TotalLinesRead,
     int ParsedReadings,
     int StoredReadings,
