@@ -1,10 +1,3 @@
-using System.Net;
-using System.Text.Json;
-using DT.SensorIngestion.Domain.Rules;
-using DT.SensorIngestion.Infrastructure.Repo;
-using DT.SensorIngestion.Tests.Processing;
-using Microsoft.AspNetCore.Mvc.Testing;
-
 namespace DT.SensorIngestion.Tests.Alerts;
 
 public class AlertsApiTests : IClassFixture<WebApplicationFactory<Api.Program>>

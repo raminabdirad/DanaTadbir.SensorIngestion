@@ -1,5 +1,3 @@
-using DT.SensorIngestion.Domain.Readings;
-
 namespace DT.SensorIngestion.Domain.Aggregation;
 
 /// <summary>

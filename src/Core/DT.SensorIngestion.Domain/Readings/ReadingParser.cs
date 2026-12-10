@@ -1,6 +1,3 @@
-using System.Globalization;
-using System.Text.Json;
-
 namespace DT.SensorIngestion.Domain.Readings;
 
 public readonly record struct LineParseModel(bool ParsedJson, ReadingEntity? Reading, string? Reason);

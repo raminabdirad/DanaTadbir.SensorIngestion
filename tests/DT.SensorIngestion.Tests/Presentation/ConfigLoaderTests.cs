@@ -1,5 +1,3 @@
-using DT.SensorIngestion.Presentation.Common;
-
 namespace DT.SensorIngestion.Tests.Presentation;
 
 public class ConfigLoaderTests

@@ -1,5 +1,3 @@
-using DT.SensorIngestion.Application.Processing;
-
 namespace DT.SensorIngestion.Cli;
 
 /// <summary>Writes processing events to the console. The level comes from the method, not from the message.</summary>

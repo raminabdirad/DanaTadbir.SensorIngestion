@@ -1,7 +1,3 @@
-using System.Globalization;
-using DT.SensorIngestion.Domain.Readings;
-using DT.SensorIngestion.Domain.Rules;
-
 namespace DT.SensorIngestion.Domain.Operators;
 
 public sealed class GreaterThanOperator : IOperator

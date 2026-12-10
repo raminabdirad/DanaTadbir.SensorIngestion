@@ -1,10 +1,3 @@
-using DT.SensorIngestion.Application.Processing;
-using DT.SensorIngestion.Domain.Evaluation;
-using DT.SensorIngestion.Domain.Operators;
-using DT.SensorIngestion.Domain.Rules;
-using DT.SensorIngestion.Infrastructure.Repo;
-using DT.SensorIngestion.Presentation.Common;
-
 namespace DT.SensorIngestion.Tests.Processing;
 
 internal static class ProcessRunnerHelper

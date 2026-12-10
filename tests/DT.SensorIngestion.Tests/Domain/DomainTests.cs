@@ -1,9 +1,3 @@
-using DT.SensorIngestion.Domain.Aggregation;
-using DT.SensorIngestion.Domain.Evaluation;
-using DT.SensorIngestion.Domain.Operators;
-using DT.SensorIngestion.Domain.Readings;
-using DT.SensorIngestion.Domain.Rules;
-
 namespace DT.SensorIngestion.Tests.Domain;
 
 public class DomainTests

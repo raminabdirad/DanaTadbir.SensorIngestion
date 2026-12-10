@@ -1,7 +1,3 @@
-using DT.SensorIngestion.Domain.Evaluation;
-using DT.SensorIngestion.Domain.Readings;
-using DT.SensorIngestion.Domain.Rules;
-
 namespace DT.SensorIngestion.Application.Repo;
 
 public interface ISensorRepo

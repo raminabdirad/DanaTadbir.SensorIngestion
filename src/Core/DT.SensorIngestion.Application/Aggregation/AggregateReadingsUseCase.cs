@@ -1,6 +1,3 @@
-using DT.SensorIngestion.Application.Repo;
-using DT.SensorIngestion.Domain.Aggregation;
-
 namespace DT.SensorIngestion.Application.Aggregation;
 
 public sealed class AggregateReadingsUseCase

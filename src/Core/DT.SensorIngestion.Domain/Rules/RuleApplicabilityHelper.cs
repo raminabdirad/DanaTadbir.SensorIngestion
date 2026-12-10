@@ -1,5 +1,3 @@
-using DT.SensorIngestion.Domain.Readings;
-
 namespace DT.SensorIngestion.Domain.Rules;
 
 public static class RuleApplicabilityHelper

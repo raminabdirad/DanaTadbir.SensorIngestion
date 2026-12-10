@@ -1,5 +1,3 @@
-using DT.SensorIngestion.Domain.Evaluation;
-
 namespace DT.SensorIngestion.Presentation.Common;
 
 public static class ProcessReportFormatHelper

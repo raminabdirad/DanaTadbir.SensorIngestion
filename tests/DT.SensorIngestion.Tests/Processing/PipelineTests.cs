@@ -1,11 +1,3 @@
-using DT.SensorIngestion.Application.Aggregation;
-using DT.SensorIngestion.Application.Processing;
-using DT.SensorIngestion.Domain.Aggregation;
-using DT.SensorIngestion.Domain.Rules;
-using DT.SensorIngestion.Infrastructure.Rules;
-using DT.SensorIngestion.Infrastructure.Repo;
-using DT.SensorIngestion.Presentation.Common;
-
 namespace DT.SensorIngestion.Tests.Processing;
 
 public class PipelineTests

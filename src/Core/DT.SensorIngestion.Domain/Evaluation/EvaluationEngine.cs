@@ -1,8 +1,3 @@
-using System.Globalization;
-using DT.SensorIngestion.Domain.Operators;
-using DT.SensorIngestion.Domain.Readings;
-using DT.SensorIngestion.Domain.Rules;
-
 namespace DT.SensorIngestion.Domain.Evaluation;
 
 public sealed record EvaluationOutcomeModel(

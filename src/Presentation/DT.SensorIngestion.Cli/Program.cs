@@ -1,11 +1,3 @@
-using DT.SensorIngestion.Application.Processing;
-using DT.SensorIngestion.Cli;
-using DT.SensorIngestion.Domain.Operators;
-using DT.SensorIngestion.Infrastructure.Readings;
-using DT.SensorIngestion.Infrastructure.Repo;
-using DT.SensorIngestion.Infrastructure.Rules;
-using DT.SensorIngestion.Presentation.Common;
-
 try
 {
     if (args.Length > 0)

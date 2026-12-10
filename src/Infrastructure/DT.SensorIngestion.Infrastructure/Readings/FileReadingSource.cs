@@ -1,5 +1,3 @@
-using DT.SensorIngestion.Application.Processing;
-
 namespace DT.SensorIngestion.Infrastructure.Readings;
 
 public sealed class FileReadingSource : IReadingSource

@@ -1,5 +1,3 @@
-using DT.SensorIngestion.Domain.Readings;
-
 namespace DT.SensorIngestion.Domain.Aggregation;
 
 /// <summary>Equally sized, non-overlapping buckets. Empty buckets are omitted. A partial tail is omitted.</summary>

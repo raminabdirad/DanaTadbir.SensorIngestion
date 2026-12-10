@@ -1,11 +1,3 @@
-using System.Globalization;
-using System.Text.Json;
-using DT.SensorIngestion.Application.Repo;
-using DT.SensorIngestion.Domain.Evaluation;
-using DT.SensorIngestion.Domain.Readings;
-using DT.SensorIngestion.Domain.Rules;
-using Microsoft.Data.Sqlite;
-
 namespace DT.SensorIngestion.Infrastructure.Repo;
 
 public sealed class SqliteRepo : ISensorRepo, IDisposable

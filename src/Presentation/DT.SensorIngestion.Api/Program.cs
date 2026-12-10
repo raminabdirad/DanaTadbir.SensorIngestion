@@ -1,11 +1,3 @@
-using System.Globalization;
-using DT.SensorIngestion.Application.Aggregation;
-using DT.SensorIngestion.Application.Alerts;
-using DT.SensorIngestion.Domain.Aggregation;
-using DT.SensorIngestion.Domain.Readings;
-using DT.SensorIngestion.Infrastructure.Repo;
-using DT.SensorIngestion.Presentation.Common;
-
 var settings = ConfigLoader.Load();
 var api = settings.Api;
 

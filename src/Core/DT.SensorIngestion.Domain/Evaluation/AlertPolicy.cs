@@ -1,5 +1,3 @@
-using DT.SensorIngestion.Domain.Rules;
-
 namespace DT.SensorIngestion.Domain.Evaluation;
 
 public static class AlertPolicy

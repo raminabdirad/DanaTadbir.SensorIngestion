@@ -1,6 +1,3 @@
-using System.Text.Json;
-using DT.SensorIngestion.Domain.Rules;
-
 namespace DT.SensorIngestion.Infrastructure.Rules;
 
 public static class RulesFileLoader

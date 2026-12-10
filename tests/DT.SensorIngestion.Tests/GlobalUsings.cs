@@ -1,0 +1,14 @@
+global using System.Net;
+global using System.Text.Json;
+global using DT.SensorIngestion.Application.Aggregation;
+global using DT.SensorIngestion.Application.Processing;
+global using DT.SensorIngestion.Domain.Aggregation;
+global using DT.SensorIngestion.Domain.Evaluation;
+global using DT.SensorIngestion.Domain.Operators;
+global using DT.SensorIngestion.Domain.Readings;
+global using DT.SensorIngestion.Domain.Rules;
+global using DT.SensorIngestion.Infrastructure.Repo;
+global using DT.SensorIngestion.Infrastructure.Rules;
+global using DT.SensorIngestion.Presentation.Common;
+global using DT.SensorIngestion.Tests.Processing;
+global using Microsoft.AspNetCore.Mvc.Testing;

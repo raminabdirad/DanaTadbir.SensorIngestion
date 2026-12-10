@@ -1,6 +1,3 @@
-using DT.SensorIngestion.Domain.Readings;
-using DT.SensorIngestion.Domain.Rules;
-
 namespace DT.SensorIngestion.Domain.Operators;
 
 /// <summary>

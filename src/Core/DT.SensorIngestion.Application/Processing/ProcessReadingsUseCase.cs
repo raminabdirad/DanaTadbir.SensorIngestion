@@ -1,10 +1,3 @@
-using System.Globalization;
-using DT.SensorIngestion.Application.Repo;
-using DT.SensorIngestion.Domain.Evaluation;
-using DT.SensorIngestion.Domain.Operators;
-using DT.SensorIngestion.Domain.Readings;
-using DT.SensorIngestion.Domain.Rules;
-
 namespace DT.SensorIngestion.Application.Processing;
 
 public sealed class ProcessReadingsUseCase

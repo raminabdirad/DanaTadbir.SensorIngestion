@@ -1,6 +1,3 @@
-using DT.SensorIngestion.Application.Repo;
-using DT.SensorIngestion.Domain.Evaluation;
-
 namespace DT.SensorIngestion.Application.Alerts;
 
 public sealed class ReadAlertsUseCase

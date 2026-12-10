@@ -1,5 +1,3 @@
-using System.Text.Json;
-
 namespace DT.SensorIngestion.Presentation.Common;
 
 public static class ConfigLoader
