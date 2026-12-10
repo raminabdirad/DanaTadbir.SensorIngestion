@@ -1,6 +1,6 @@
 namespace DT.SensorIngestion.Domain.Evaluation;
 
-public sealed record Alert(
+public sealed record AlertEntity(
     string RuleId,
     string DeviceId,
     string Metric,

@@ -13,7 +13,7 @@ public sealed class SustainedAboveOperator : IOperator
     public string Name => "SustainedAbove";
     public bool IsStateful => true;
 
-    public IEnumerable<SustainedEpisode> EvaluateSeries(Rule rule, IEnumerable<Reading> orderedSeries)
+    public IEnumerable<SustainedEpisodeModel> EvaluateSeries(RuleEntity rule, IEnumerable<ReadingEntity> orderedSeries)
     {
         if (rule.Threshold is null || rule.DurationSeconds is null)
             throw new InvalidOperationException($"Rule '{rule.Id}' requires threshold and durationSeconds.");
@@ -21,11 +21,11 @@ public sealed class SustainedAboveOperator : IOperator
         var threshold = rule.Threshold.Value;
         var required = TimeSpan.FromSeconds(rule.DurationSeconds.Value);
         var ordered = orderedSeries.OrderBy(r => r.Timestamp).ThenBy(r => r.Seq).ToList();
-        var episodes = new List<SustainedEpisode>();
+        var episodes = new List<SustainedEpisodeModel>();
 
         int? startIndex = null;
         decimal peak = 0;
-        var above = new List<Reading>();
+        var above = new List<ReadingEntity>();
 
         void Close(int endIndex)
         {
@@ -40,7 +40,7 @@ public sealed class SustainedAboveOperator : IOperator
             var end = ordered[endIndex];
             if (end.Timestamp - start.Timestamp >= required)
             {
-                episodes.Add(new SustainedEpisode(
+                episodes.Add(new SustainedEpisodeModel(
                     rule.Id,
                     start.DeviceId,
                     start.Metric,

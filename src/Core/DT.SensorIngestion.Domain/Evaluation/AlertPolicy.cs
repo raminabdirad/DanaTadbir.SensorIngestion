@@ -4,17 +4,17 @@ namespace DT.SensorIngestion.Domain.Evaluation;
 
 public static class AlertPolicy
 {
-    public static IList<Alert> Select(IEnumerable<SustainedEpisode> episodes, TimeSpan cooldown)
+    public static IList<AlertEntity> Select(IEnumerable<SustainedEpisodeModel> episodes, TimeSpan cooldown)
     {
-        var alerts = new List<Alert>();
+        var alerts = new List<AlertEntity>();
         foreach (var group in episodes.GroupBy(e => (e.RuleId, e.DeviceId, e.Metric)))
         {
-            SustainedEpisode? previous = null;
+            SustainedEpisodeModel? previous = null;
             foreach (var episode in group.OrderBy(e => e.StartTs).ThenBy(e => e.EndTs))
             {
                 if (previous is null || episode.StartTs - previous.EndTs > cooldown)
                 {
-                    alerts.Add(new Alert(
+                    alerts.Add(new AlertEntity(
                         episode.RuleId,
                         episode.DeviceId,
                         episode.Metric,

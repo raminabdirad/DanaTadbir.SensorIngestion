@@ -18,11 +18,11 @@ public sealed class ProcessReadingsUseCase
         _operators = operators;
     }
 
-    public ProcessOutcome Execute(IList<string> lines, IList<Rule> rules, TimeSpan alertCooldown, ProcessLogSettings logs)
+    public ProcessOutcomeDto Execute(IList<string> lines, IList<RuleEntity> rules, TimeSpan alertCooldown, ProcessLogSettings logs)
     {
         var parsed = 0;
         var invalid = 0;
-        var valid = new List<Reading>();
+        var valid = new List<ReadingEntity>();
         var logLines = new List<string>();
 
         foreach (var line in lines)
@@ -41,7 +41,7 @@ public sealed class ProcessReadingsUseCase
             valid.Add(result.Reading);
         }
 
-        var stored = Deduplicator.FirstWins(valid, out var removed);
+        var stored = DeduplicationHelper.FirstWins(valid, out var removed);
         foreach (var reading in stored)
             _store.TryInsertReading(reading);
 
@@ -74,7 +74,7 @@ public sealed class ProcessReadingsUseCase
         }
 
         var acceptable = evaluation.Evaluations.Count(e => e.Acceptable);
-        var report = new ProcessingReport(
+        var report = new ProcessingReportModel(
             lines.Count,
             parsed,
             stored.Count,
@@ -87,7 +87,7 @@ public sealed class ProcessReadingsUseCase
             evaluation.RuleViolations,
             evaluation.Alerts.Count);
 
-        return new ProcessOutcome(report, logLines);
+        return new ProcessOutcomeDto(report, logLines);
     }
 
     static string Trim(string line, int maxLength) => line.Length <= maxLength ? line : line[..maxLength];

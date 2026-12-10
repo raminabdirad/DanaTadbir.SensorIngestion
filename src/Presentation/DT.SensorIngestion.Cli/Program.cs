@@ -1,4 +1,4 @@
-﻿using DT.SensorIngestion.Application;
+using DT.SensorIngestion.Application;
 using DT.SensorIngestion.Application.Processing;
 using DT.SensorIngestion.Cli;
 using DT.SensorIngestion.Cli.Process;
@@ -39,7 +39,7 @@ static int Process(ProcessCommandOptions options, AppSettings settings)
 
     using var store = new SqliteStore(databasePath);
     var processing = settings.Processing;
-    var outcome = new ProcessReadingsUseCase(store, OperatorSet.Create()).Execute(
+    var outcome = new ProcessReadingsUseCase(store, OperatorFactory.Create()).Execute(
         lines,
         rules,
         processing.AlertCooldown,

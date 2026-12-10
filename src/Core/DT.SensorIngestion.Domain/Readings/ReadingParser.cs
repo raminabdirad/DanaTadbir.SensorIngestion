@@ -3,11 +3,11 @@ using System.Text.Json;
 
 namespace DT.SensorIngestion.Domain.Readings;
 
-public readonly record struct LineParse(bool ParsedJson, Reading? Reading, string? Reason);
+public readonly record struct LineParseModel(bool ParsedJson, ReadingEntity? Reading, string? Reason);
 
 public static class ReadingParser
 {
-    public static LineParse Parse(string line)
+    public static LineParseModel Parse(string line)
     {
         JsonDocument document;
         try
@@ -16,43 +16,43 @@ public static class ReadingParser
         }
         catch (JsonException)
         {
-            return new LineParse(false, null, "Malformed JSON.");
+            return new LineParseModel(false, null, "Malformed JSON.");
         }
 
         using (document)
         {
             if (document.RootElement.ValueKind != JsonValueKind.Object)
-                return new LineParse(true, null, "JSON value is not an object.");
+                return new LineParseModel(true, null, "JSON value is not an object.");
 
             var root = document.RootElement;
             if (!TryString(root, "deviceId", out var deviceId))
-                return new LineParse(true, null, "deviceId is missing or blank.");
+                return new LineParseModel(true, null, "deviceId is missing or blank.");
 
             if (!TryString(root, "metric", out var metric))
-                return new LineParse(true, null, "metric is missing or blank.");
+                return new LineParseModel(true, null, "metric is missing or blank.");
 
             if (!root.TryGetProperty("ts", out var tsElement) || tsElement.ValueKind != JsonValueKind.String)
-                return new LineParse(true, null, "ts is missing or not a string.");
+                return new LineParseModel(true, null, "ts is missing or not a string.");
 
             var tsText = tsElement.GetString() ?? "";
             if (!TryParseUtc(tsText, out var timestamp))
-                return new LineParse(true, null, "ts is not an explicit UTC timestamp.");
+                return new LineParseModel(true, null, "ts is not an explicit UTC timestamp.");
 
             if (!root.TryGetProperty("value", out var valueElement)
                 || valueElement.ValueKind != JsonValueKind.Number
                 || !valueElement.TryGetDecimal(out var value))
             {
-                return new LineParse(true, null, "value is missing or not a number.");
+                return new LineParseModel(true, null, "value is missing or not a number.");
             }
 
             if (!root.TryGetProperty("seq", out var seqElement)
                 || seqElement.ValueKind != JsonValueKind.Number
                 || !seqElement.TryGetInt32(out var seq))
             {
-                return new LineParse(true, null, "seq is missing or not an integer.");
+                return new LineParseModel(true, null, "seq is missing or not an integer.");
             }
 
-            return new LineParse(true, new Reading(deviceId, metric, timestamp, value, seq), null);
+            return new LineParseModel(true, new ReadingEntity(deviceId, metric, timestamp, value, seq), null);
         }
     }
 

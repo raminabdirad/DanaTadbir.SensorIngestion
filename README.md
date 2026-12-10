@@ -49,7 +49,7 @@ There is no port for the file system. The CLI reads `readings.jsonl` and asks `R
 ## SOLID
 
 - Each operator class handles one comparison or the sustained scan. The use cases orchestrate. `SqliteStore` only persists.
-- A new operator is a new class registered in `OperatorSet.Create`. `EvaluationEngine` looks operators up by name.
+- A new operator is a new class registered in `OperatorFactory.Create`. `EvaluationEngine` looks operators up by name.
 - Point operators are interchangeable behind `IOperator.EvaluatePoint`. `SustainedAbove` is the stateful implementation of the same interface and is selected with `IsStateful`.
 - `ISensorStore` only has the operations the use cases need. It is not `IRepository<T>`.
 - Use cases take `ISensorStore`. `SqliteStore` is constructed in the CLI and the API.
@@ -122,7 +122,7 @@ alerts generated: 0
 ## Adding an operator
 
 1. Add a class that implements `IOperator`.
-2. Register it in `OperatorSet.Create`.
+2. Register it in `OperatorFactory.Create`.
 3. Put the operator name and parameters in `rules.json`.
 
 `EvaluationEngine` does not switch on operator names.

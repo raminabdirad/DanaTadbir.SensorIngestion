@@ -8,7 +8,7 @@ namespace DT.SensorIngestion.Tests.Domain;
 
 public class DomainTests
 {
-    private static readonly IEnumerable<IOperator> Operators = OperatorSet.Create();
+    private static readonly IEnumerable<IOperator> Operators = OperatorFactory.Create();
     private static readonly TimeSpan Cooldown = TimeSpan.FromMinutes(5);
 
     [Fact]
@@ -31,12 +31,12 @@ public class DomainTests
         var ts = Utc("2025-06-01T08:00:00Z");
         var rows = new[]
         {
-            new Reading("PUMP-01", "temperature", ts, 1m, 1),
-            new Reading("PUMP-01", "temperature", ts, 9m, 1),
-            new Reading("PUMP-01", "temperature", ts, 3m, 2)
+            new ReadingEntity("PUMP-01", "temperature", ts, 1m, 1),
+            new ReadingEntity("PUMP-01", "temperature", ts, 9m, 1),
+            new ReadingEntity("PUMP-01", "temperature", ts, 3m, 2)
         };
 
-        var kept = Deduplicator.FirstWins(rows, out var removed);
+        var kept = DeduplicationHelper.FirstWins(rows, out var removed);
         Assert.Equal(1, removed);
         Assert.Equal(2, kept.Count);
         Assert.Equal(1m, kept[0].Value);
@@ -56,7 +56,7 @@ public class DomainTests
         Assert.NotNull(Eval("Equal", reading, threshold: 70m));
         Assert.Null(Eval("Equal", reading, threshold: 70.1m));
 
-        var between = new Rule("b", "b", true, "temperature", null, "Between", null, 1m, 3m, null);
+        var between = new RuleEntity("b", "b", true, "temperature", null, "Between", null, 1m, 3m, null);
         Assert.NotNull(Operators.Single(o => o.Name == "Between").EvaluatePoint(between, reading with { Value = 1m }));
         Assert.NotNull(Operators.Single(o => o.Name == "Between").EvaluatePoint(between, reading with { Value = 3m }));
         Assert.Null(Operators.Single(o => o.Name == "Between").EvaluatePoint(between, reading with { Value = 0m }));
@@ -67,8 +67,8 @@ public class DomainTests
     {
         var rules = new[]
         {
-            new Rule("off", "off", false, "temperature", null, "GreaterThan", 0m, null, null, null),
-            new Rule("pump", "pump", true, "temperature", "PUMP-02", "GreaterThan", 10m, null, null, null)
+            new RuleEntity("off", "off", false, "temperature", null, "GreaterThan", 0m, null, null, null),
+            new RuleEntity("pump", "pump", true, "temperature", "PUMP-02", "GreaterThan", 10m, null, null, null)
         };
 
         var pump01 = EvaluationEngine.Evaluate([Sample(50m)], rules, Operators, Cooldown);
@@ -91,7 +91,7 @@ public class DomainTests
     {
         var rule = Sustained();
         var op = new SustainedAboveOperator();
-        var series = new List<Reading>
+        var series = new List<ReadingEntity>
         {
             At(0, 81m),
             At(10, 84m),
@@ -162,7 +162,7 @@ public class DomainTests
     public void Suppressed_episode_stays_unacceptable_without_a_second_alert()
     {
         var rules = new[] { Sustained() };
-        var readings = new List<Reading>
+        var readings = new List<ReadingEntity>
         {
             At(0, 81m), At(10, 81m), At(20, 81m), At(30, 70m),
             At(70, 82m), At(80, 82m), At(90, 82m), At(100, 70m)
@@ -178,12 +178,12 @@ public class DomainTests
         var from = Utc("2025-06-01T08:00:05Z");
         var readings = new[]
         {
-            new Reading("PUMP-01", "temperature", Utc("2025-06-01T08:00:10Z"), 10m, 1),
-            new Reading("PUMP-01", "temperature", Utc("2025-06-01T08:00:20Z"), 30m, 2),
-            new Reading("PUMP-01", "temperature", Utc("2025-06-01T08:00:22Z"), 12m, 3)
+            new ReadingEntity("PUMP-01", "temperature", Utc("2025-06-01T08:00:10Z"), 10m, 1),
+            new ReadingEntity("PUMP-01", "temperature", Utc("2025-06-01T08:00:20Z"), 30m, 2),
+            new ReadingEntity("PUMP-01", "temperature", Utc("2025-06-01T08:00:22Z"), 12m, 3)
         };
 
-        var buckets = Aggregator.Bucket(readings, from, Utc("2025-06-01T08:00:30Z"), 10);
+        var buckets = AggregationHelper.Bucket(readings, from, Utc("2025-06-01T08:00:30Z"), 10);
         Assert.Equal(2, buckets.Count);
         Assert.Equal(from, buckets[0].BucketStart);
         Assert.Equal(1, buckets[0].Count);
@@ -194,22 +194,22 @@ public class DomainTests
         Assert.Equal(30m, buckets[1].Max);
     }
 
-    private static RuleViolation? Eval(string name, Reading reading, decimal threshold)
+    private static RuleViolationModel? Eval(string name, ReadingEntity reading, decimal threshold)
     {
-        var rule = new Rule("r", "r", true, reading.Metric, null, name, threshold, null, null, null);
+        var rule = new RuleEntity("r", "r", true, reading.Metric, null, name, threshold, null, null, null);
         return Operators.Single(o => o.Name == name).EvaluatePoint(rule, reading);
     }
 
-    private static Reading Sample(decimal value) =>
+    private static ReadingEntity Sample(decimal value) =>
         new("PUMP-01", "temperature", Utc("2025-06-01T08:00:00Z"), value, 1);
 
-    private static Reading At(int seconds, decimal value) =>
+    private static ReadingEntity At(int seconds, decimal value) =>
         new("PUMP-01", "temperature", Utc("2025-06-01T08:00:00Z").AddSeconds(seconds), value, seconds);
 
-    private static Rule Sustained() =>
+    private static RuleEntity Sustained() =>
         new("overheating-sustained", "Overheating Sustained", true, "temperature", "PUMP-01", "SustainedAbove", 80m, null, null, 30);
 
-    private static SustainedEpisode Episode(DateTimeOffset start, DateTimeOffset end, decimal peak) =>
+    private static SustainedEpisodeModel Episode(DateTimeOffset start, DateTimeOffset end, decimal peak) =>
         new("overheating-sustained", "PUMP-01", "temperature", start, end, peak, []);
 
     private static DateTimeOffset Utc(string text) => DateTimeOffset.Parse(text);

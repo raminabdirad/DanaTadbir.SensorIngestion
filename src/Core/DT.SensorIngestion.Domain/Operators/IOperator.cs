@@ -5,7 +5,7 @@ namespace DT.SensorIngestion.Domain.Operators;
 
 /// <summary>
 /// Extension point required by the task: a new operator is a new implementation
-/// registered in <see cref="OperatorSet"/>, not an edit to the evaluation loop.
+/// registered in <see cref="OperatorFactory"/>, not an edit to the evaluation loop.
 /// Point operators leave <see cref="EvaluateSeries"/> empty. Stateful operators
 /// leave <see cref="EvaluatePoint"/> empty.
 /// </summary>
@@ -15,8 +15,8 @@ public interface IOperator
 
     bool IsStateful { get; }
 
-    RuleViolation? EvaluatePoint(Rule rule, Reading reading) => null;
+    RuleViolationModel? EvaluatePoint(RuleEntity rule, ReadingEntity reading) => null;
 
-    IEnumerable<SustainedEpisode> EvaluateSeries(Rule rule, IEnumerable<Reading> orderedSeries) =>
+    IEnumerable<SustainedEpisodeModel> EvaluateSeries(RuleEntity rule, IEnumerable<ReadingEntity> orderedSeries) =>
         [];
 }

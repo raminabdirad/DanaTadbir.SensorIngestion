@@ -19,14 +19,14 @@ public class PipelineTests
         };
         var rules = new[]
         {
-            new Rule("hot", "hot", true, "temperature", "PUMP-02", "GreaterThan", 80m, null, null, null)
+            new RuleEntity("hot", "hot", true, "temperature", "PUMP-02", "GreaterThan", 80m, null, null, null)
         };
 
         try
         {
             using (var store = new SqliteStore(db))
             {
-                var first = ProcessRunner.Run(store, lines, rules);
+                var first = ProcessRunnerHelper.Run(store, lines, rules);
                 Assert.Equal(2, first.Report.StoredReadings);
                 Assert.Equal(1, first.Report.DuplicatesRemoved);
                 Assert.Equal(2, store.CountReadings());
@@ -35,7 +35,7 @@ public class PipelineTests
 
             using (var store = new SqliteStore(db))
             {
-                var second = ProcessRunner.Run(store, lines, rules);
+                var second = ProcessRunnerHelper.Run(store, lines, rules);
                 Assert.Equal(2, second.Report.StoredReadings);
                 Assert.Equal(2, store.CountReadings());
                 var kept = store.GetAcceptableReadings("PUMP-02", "temperature", DateTimeOffset.Parse("2025-06-01T08:26:00Z"), DateTimeOffset.Parse("2025-06-01T08:26:10Z"));
@@ -60,13 +60,13 @@ public class PipelineTests
         };
         var rules = new[]
         {
-            new Rule("temp-spike", "Temperature Spike", true, "temperature", null, "GreaterThan", 80m, null, null, null)
+            new RuleEntity("temp-spike", "Temperature Spike", true, "temperature", null, "GreaterThan", 80m, null, null, null)
         };
 
         try
         {
             using var store = new SqliteStore(db);
-            ProcessRunner.Run(store, lines, rules);
+            ProcessRunnerHelper.Run(store, lines, rules);
             var buckets = new AggregateReadingsUseCase(store).Execute(
                 "FAN-03",
                 "temperature",
@@ -96,7 +96,7 @@ public class PipelineTests
         try
         {
             using var store = new SqliteStore(db);
-            var outcome = ProcessRunner.Run(store, lines, rules);
+            var outcome = ProcessRunnerHelper.Run(store, lines, rules);
             var report = outcome.Report;
 
             Assert.Equal(2150, report.TotalLinesRead);
@@ -113,7 +113,7 @@ public class PipelineTests
             Assert.Equal(2103, store.CountReadings());
             Assert.Equal(0, store.CountAlerts());
 
-            var second = ProcessRunner.Run(store, lines, rules);
+            var second = ProcessRunnerHelper.Run(store, lines, rules);
             Assert.Equal(report, second.Report);
             Assert.Equal(2103, store.CountReadings());
             Assert.Equal(0, store.CountAlerts());

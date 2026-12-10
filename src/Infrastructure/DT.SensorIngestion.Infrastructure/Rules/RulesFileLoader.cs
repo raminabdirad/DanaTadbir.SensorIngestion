@@ -11,7 +11,7 @@ public static class RulesFileLoader
         PropertyNameCaseInsensitive = true
     };
 
-    public static IList<Rule> Load(string path)
+    public static IList<RuleEntity> Load(string path)
     {
         var json = File.ReadAllText(path);
         var items = JsonSerializer.Deserialize<List<RuleDto>>(json, Options)
@@ -20,7 +20,7 @@ public static class RulesFileLoader
         return items.Select(Map).ToList();
     }
 
-    private static Rule Map(RuleDto dto)
+    private static RuleEntity Map(RuleDto dto)
     {
         if (string.IsNullOrWhiteSpace(dto.Id))
             throw new InvalidOperationException("Every rule requires an id.");
@@ -31,7 +31,7 @@ public static class RulesFileLoader
         if (string.IsNullOrWhiteSpace(dto.Operator))
             throw new InvalidOperationException($"Rule '{dto.Id}' requires an operator.");
 
-        return new Rule(
+        return new RuleEntity(
             dto.Id,
             dto.Name,
             dto.Enabled,

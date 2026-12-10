@@ -1,6 +1,6 @@
 namespace DT.SensorIngestion.Domain.Readings;
 
-public sealed record Reading(
+public sealed record ReadingEntity(
     string DeviceId,
     string Metric,
     DateTimeOffset Timestamp,

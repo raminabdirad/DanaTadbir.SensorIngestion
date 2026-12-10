@@ -27,13 +27,13 @@ public class AggregateApiTests : IClassFixture<WebApplicationFactory<Api.Program
         };
         var rules = new[]
         {
-            new Rule("temp-spike", "Temperature Spike", true, "temperature", null, "GreaterThan", 80m, null, null, null)
+            new RuleEntity("temp-spike", "Temperature Spike", true, "temperature", null, "GreaterThan", 80m, null, null, null)
         };
 
         try
         {
             using (var store = new SqliteStore(db))
-                ProcessRunner.Run(store, lines, rules);
+                ProcessRunnerHelper.Run(store, lines, rules);
 
             var response = await _client.GetAsync(
                 "/aggregate?device=FAN-03&metric=temperature&from=2025-06-01T08:13:00Z&to=2025-06-01T08:14:00Z&bucketSeconds=60&db="

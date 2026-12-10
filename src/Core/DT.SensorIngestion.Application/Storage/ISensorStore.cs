@@ -6,13 +6,13 @@ namespace DT.SensorIngestion.Application.Storage;
 
 public interface ISensorStore
 {
-    bool TryInsertReading(Reading reading);
+    bool TryInsertReading(ReadingEntity reading);
 
-    void ReplaceRuleResults(IEnumerable<ReadingEvaluation> evaluations);
+    void ReplaceRuleResults(IEnumerable<ReadingEvaluationModel> evaluations);
 
-    void ReplaceAlerts(IEnumerable<Alert> alerts);
+    void ReplaceAlerts(IEnumerable<AlertEntity> alerts);
 
-    IList<Reading> GetAcceptableReadings(string deviceId, string metric, DateTimeOffset from, DateTimeOffset to);
+    IList<ReadingEntity> GetAcceptableReadings(string deviceId, string metric, DateTimeOffset from, DateTimeOffset to);
 
     int CountReadings();
 

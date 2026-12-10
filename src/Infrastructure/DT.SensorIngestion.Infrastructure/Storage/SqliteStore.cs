@@ -23,7 +23,7 @@ public sealed class SqliteStore : ISensorStore, IDisposable
         EnsureSchema();
     }
 
-    public bool TryInsertReading(Reading reading)
+    public bool TryInsertReading(ReadingEntity reading)
     {
         using var command = _connection.CreateCommand();
         command.CommandText =
@@ -35,7 +35,7 @@ public sealed class SqliteStore : ISensorStore, IDisposable
         return command.ExecuteNonQuery() == 1;
     }
 
-    public void ReplaceRuleResults(IEnumerable<ReadingEvaluation> evaluations)
+    public void ReplaceRuleResults(IEnumerable<ReadingEvaluationModel> evaluations)
     {
         using var transaction = _connection.BeginTransaction();
         using (var delete = _connection.CreateCommand())
@@ -63,7 +63,7 @@ public sealed class SqliteStore : ISensorStore, IDisposable
         transaction.Commit();
     }
 
-    public void ReplaceAlerts(IEnumerable<Alert> alerts)
+    public void ReplaceAlerts(IEnumerable<AlertEntity> alerts)
     {
         using var transaction = _connection.BeginTransaction();
         using (var delete = _connection.CreateCommand())
@@ -94,7 +94,7 @@ public sealed class SqliteStore : ISensorStore, IDisposable
         transaction.Commit();
     }
 
-    public IList<Reading> GetAcceptableReadings(string deviceId, string metric, DateTimeOffset from, DateTimeOffset to)
+    public IList<ReadingEntity> GetAcceptableReadings(string deviceId, string metric, DateTimeOffset from, DateTimeOffset to)
     {
         using var command = _connection.CreateCommand();
         command.CommandText =
@@ -115,11 +115,11 @@ public sealed class SqliteStore : ISensorStore, IDisposable
         command.Parameters.AddWithValue("$from", Format(from));
         command.Parameters.AddWithValue("$to", Format(to));
 
-        var readings = new List<Reading>();
+        var readings = new List<ReadingEntity>();
         using var reader = command.ExecuteReader();
         while (reader.Read())
         {
-            readings.Add(new Reading(
+            readings.Add(new ReadingEntity(
                 reader.GetString(0),
                 reader.GetString(1),
                 Parse(reader.GetString(2)),
@@ -185,7 +185,7 @@ public sealed class SqliteStore : ISensorStore, IDisposable
         return Convert.ToInt32(command.ExecuteScalar(), CultureInfo.InvariantCulture);
     }
 
-    private static void BindReading(SqliteCommand command, Reading reading)
+    private static void BindReading(SqliteCommand command, ReadingEntity reading)
     {
         command.Parameters.AddWithValue("$device", reading.DeviceId);
         command.Parameters.AddWithValue("$metric", reading.Metric);

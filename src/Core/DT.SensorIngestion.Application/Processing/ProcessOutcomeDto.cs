@@ -2,4 +2,4 @@ using DT.SensorIngestion.Domain.Evaluation;
 
 namespace DT.SensorIngestion.Application.Processing;
 
-public sealed record ProcessOutcome(ProcessingReport Report, IEnumerable<string> LogLines);
+public sealed record ProcessOutcomeDto(ProcessingReportModel Report, IEnumerable<string> LogLines);

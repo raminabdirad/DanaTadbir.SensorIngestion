@@ -2,10 +2,10 @@ using DT.SensorIngestion.Domain.Readings;
 
 namespace DT.SensorIngestion.Domain.Aggregation;
 
-public static class Aggregator
+public static class AggregationHelper
 {
-    public static IList<AggregateBucket> Bucket(
-        IList<Reading> acceptable,
+    public static IList<AggregateBucketModel> Bucket(
+        IList<ReadingEntity> acceptable,
         DateTimeOffset from,
         DateTimeOffset to,
         int bucketSeconds)
@@ -18,7 +18,7 @@ public static class Aggregator
 
         var size = TimeSpan.FromSeconds(bucketSeconds);
         var fullBuckets = (int)((to - from).Ticks / size.Ticks);
-        var buckets = new List<AggregateBucket>();
+        var buckets = new List<AggregateBucketModel>();
         for (var i = 0; i < fullBuckets; i++)
         {
             var start = from + TimeSpan.FromTicks(size.Ticks * i);
@@ -30,7 +30,7 @@ public static class Aggregator
             if (values.Count == 0)
                 continue;
 
-            buckets.Add(new AggregateBucket(
+            buckets.Add(new AggregateBucketModel(
                 start,
                 values.Count,
                 values.Sum() / values.Count,

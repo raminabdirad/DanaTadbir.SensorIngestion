@@ -1,6 +1,6 @@
 namespace DT.SensorIngestion.Domain.Operators;
 
-public static class OperatorSet
+public static class OperatorFactory
 {
     public static IEnumerable<IOperator> Create() =>
     [

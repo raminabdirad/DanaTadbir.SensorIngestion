@@ -1,6 +1,6 @@
 namespace DT.SensorIngestion.Domain.Aggregation;
 
-public sealed record AggregateBucket(
+public sealed record AggregateBucketModel(
     DateTimeOffset BucketStart,
     int Count,
     decimal Average,

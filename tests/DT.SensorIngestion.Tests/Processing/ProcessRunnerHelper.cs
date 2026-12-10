@@ -6,12 +6,12 @@ using DT.SensorIngestion.Presentation.Common;
 
 namespace DT.SensorIngestion.Tests.Processing;
 
-internal static class ProcessRunner
+internal static class ProcessRunnerHelper
 {
-    public static ProcessOutcome Run(SqliteStore store, IList<string> lines, IList<Rule> rules)
+    public static ProcessOutcomeDto Run(SqliteStore store, IList<string> lines, IList<RuleEntity> rules)
     {
         var processing = AppSettings.Load().Processing;
-        return new ProcessReadingsUseCase(store, OperatorSet.Create()).Execute(
+        return new ProcessReadingsUseCase(store, OperatorFactory.Create()).Execute(
             lines,
             rules,
             processing.AlertCooldown,

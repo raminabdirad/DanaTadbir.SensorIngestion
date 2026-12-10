@@ -1,11 +1,11 @@
 namespace DT.SensorIngestion.Domain.Readings;
 
-public static class Deduplicator
+public static class DeduplicationHelper
 {
-    public static IList<Reading> FirstWins(IEnumerable<Reading> readings, out int removed)
+    public static IList<ReadingEntity> FirstWins(IEnumerable<ReadingEntity> readings, out int removed)
     {
         var seen = new HashSet<ReadingKey>();
-        var kept = new List<Reading>();
+        var kept = new List<ReadingEntity>();
         removed = 0;
         foreach (var reading in readings)
         {

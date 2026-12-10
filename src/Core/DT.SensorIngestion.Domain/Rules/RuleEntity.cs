@@ -1,6 +1,6 @@
 namespace DT.SensorIngestion.Domain.Rules;
 
-public sealed record Rule(
+public sealed record RuleEntity(
     string Id,
     string Name,
     bool Enabled,

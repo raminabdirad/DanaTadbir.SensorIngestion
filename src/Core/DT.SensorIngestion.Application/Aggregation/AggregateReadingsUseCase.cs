@@ -12,7 +12,7 @@ public sealed class AggregateReadingsUseCase
         _store = store;
     }
 
-    public IList<AggregateBucket> Execute(
+    public IList<AggregateBucketModel> Execute(
         string deviceId,
         string metric,
         DateTimeOffset from,
@@ -20,6 +20,6 @@ public sealed class AggregateReadingsUseCase
         int bucketSeconds)
     {
         var readings = _store.GetAcceptableReadings(deviceId, metric, from, to);
-        return Aggregator.Bucket(readings, from, to, bucketSeconds);
+        return AggregationHelper.Bucket(readings, from, to, bucketSeconds);
     }
 }

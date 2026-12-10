@@ -41,7 +41,7 @@ public sealed class ProcessingSettings
 
     public TimeSpan AlertCooldown => TimeSpan.FromMinutes(AlertCooldownMinutes);
 
-    public string FormatReport(ProcessingReport report) =>
+    public string FormatReport(ProcessingReportModel report) =>
         string.Join(
             Environment.NewLine,
             string.Format(TotalLinesRead, report.TotalLinesRead),
