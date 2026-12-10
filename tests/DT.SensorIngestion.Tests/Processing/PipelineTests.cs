@@ -1,7 +1,7 @@
 using DT.SensorIngestion.Application.Aggregation;
 using DT.SensorIngestion.Domain.Rules;
 using DT.SensorIngestion.Infrastructure.Rules;
-using DT.SensorIngestion.Infrastructure.Storage;
+using DT.SensorIngestion.Infrastructure.Repo;
 
 namespace DT.SensorIngestion.Tests.Processing;
 
@@ -24,21 +24,21 @@ public class PipelineTests
 
         try
         {
-            using (var store = new SqliteStore(db))
+            using (var repo = new SqliteRepo(db))
             {
-                var first = ProcessRunnerHelper.Run(store, lines, rules);
+                var first = ProcessRunnerHelper.Run(repo, lines, rules);
                 Assert.Equal(2, first.Report.StoredReadings);
                 Assert.Equal(1, first.Report.DuplicatesRemoved);
-                Assert.Equal(2, store.CountReadings());
-                Assert.Equal(0, store.CountAlerts());
+                Assert.Equal(2, repo.CountReadings());
+                Assert.Equal(0, repo.CountAlerts());
             }
 
-            using (var store = new SqliteStore(db))
+            using (var repo = new SqliteRepo(db))
             {
-                var second = ProcessRunnerHelper.Run(store, lines, rules);
+                var second = ProcessRunnerHelper.Run(repo, lines, rules);
                 Assert.Equal(2, second.Report.StoredReadings);
-                Assert.Equal(2, store.CountReadings());
-                var kept = store.GetAcceptableReadings("PUMP-02", "temperature", DateTimeOffset.Parse("2025-06-01T08:26:00Z"), DateTimeOffset.Parse("2025-06-01T08:26:10Z"));
+                Assert.Equal(2, repo.CountReadings());
+                var kept = repo.GetAcceptableReadings("PUMP-02", "temperature", DateTimeOffset.Parse("2025-06-01T08:26:00Z"), DateTimeOffset.Parse("2025-06-01T08:26:10Z"));
                 Assert.Equal(74.851m, Assert.Single(kept).Value);
             }
         }
@@ -65,9 +65,9 @@ public class PipelineTests
 
         try
         {
-            using var store = new SqliteStore(db);
-            ProcessRunnerHelper.Run(store, lines, rules);
-            var buckets = new AggregateReadingsUseCase(store).Execute(
+            using var repo = new SqliteRepo(db);
+            ProcessRunnerHelper.Run(repo, lines, rules);
+            var buckets = new AggregateReadingsUseCase(repo).Execute(
                 "FAN-03",
                 "temperature",
                 DateTimeOffset.Parse("2025-06-01T08:13:00Z"),
@@ -95,8 +95,8 @@ public class PipelineTests
 
         try
         {
-            using var store = new SqliteStore(db);
-            var outcome = ProcessRunnerHelper.Run(store, lines, rules);
+            using var repo = new SqliteRepo(db);
+            var outcome = ProcessRunnerHelper.Run(repo, lines, rules);
             var report = outcome.Report;
 
             Assert.Equal(2150, report.TotalLinesRead);
@@ -110,13 +110,13 @@ public class PipelineTests
             Assert.Equal(2089, report.AcceptableReadings);
             Assert.Equal(14, report.RuleViolations);
             Assert.Equal(0, report.AlertsGenerated);
-            Assert.Equal(2103, store.CountReadings());
-            Assert.Equal(0, store.CountAlerts());
+            Assert.Equal(2103, repo.CountReadings());
+            Assert.Equal(0, repo.CountAlerts());
 
-            var second = ProcessRunnerHelper.Run(store, lines, rules);
+            var second = ProcessRunnerHelper.Run(repo, lines, rules);
             Assert.Equal(report, second.Report);
-            Assert.Equal(2103, store.CountReadings());
-            Assert.Equal(0, store.CountAlerts());
+            Assert.Equal(2103, repo.CountReadings());
+            Assert.Equal(0, repo.CountAlerts());
         }
         finally
         {

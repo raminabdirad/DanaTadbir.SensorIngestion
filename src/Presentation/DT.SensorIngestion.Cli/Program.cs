@@ -6,7 +6,7 @@ using DT.SensorIngestion.Domain;
 using DT.SensorIngestion.Domain.Operators;
 using DT.SensorIngestion.Infrastructure;
 using DT.SensorIngestion.Infrastructure.Rules;
-using DT.SensorIngestion.Infrastructure.Storage;
+using DT.SensorIngestion.Infrastructure.Repo;
 using DT.SensorIngestion.Presentation.Common;
 
 try
@@ -37,9 +37,9 @@ static int Process(ProcessCommandOptions options, AppSettings settings)
     var lines = File.ReadAllLines(readingsPath);
     var rules = RulesFileLoader.Load(rulesPath);
 
-    using var store = new SqliteStore(databasePath);
+    using var repo = new SqliteRepo(databasePath);
     var processing = settings.Processing;
-    var outcome = new ProcessReadingsUseCase(store, OperatorFactory.Create()).Execute(
+    var outcome = new ProcessReadingsUseCase(repo, OperatorFactory.Create()).Execute(
         lines,
         rules,
         processing.AlertCooldown,

@@ -26,33 +26,33 @@ Requires the .NET 8 SDK.
 | Layer folder | Project | Role |
 |---|---|---|
 | `src/Core` | `DT.SensorIngestion.Domain` | Readings, rules, operators, classification, aggregation. No I/O. |
-| `src/Core` | `DT.SensorIngestion.Application` | `ProcessReadingsUseCase`, `AggregateReadingsUseCase`, and `ISensorStore`. |
-| `src/Infrastructure` | `DT.SensorIngestion.Infrastructure` | `SqliteStore` (`Microsoft.Data.Sqlite` only) and the rules file loader. |
+| `src/Core` | `DT.SensorIngestion.Application` | `ProcessReadingsUseCase`, `AggregateReadingsUseCase`, and `ISensorRepo`. |
+| `src/Infrastructure` | `DT.SensorIngestion.Infrastructure` | `SqliteRepo` (`Microsoft.Data.Sqlite` only) and the rules file loader. |
 | `src/Presentation` | `DT.SensorIngestion.Presentation.Common` | `configRegistry.json` and its typed settings: the database path, the alert cooldown, and every command name, flag, route, and query parameter the CLI and the API use. Messages and log lines are written in code. |
 | `src/Presentation` | `DT.SensorIngestion.Cli` | Composition root for `process`. |
 | `src/Presentation` | `DT.SensorIngestion.Api` | `GET /aggregate`. Composition root for queries. |
 | `tests` | `DT.SensorIngestion.Tests` | xUnit. |
 
-Cli and Api depend on Application, Infrastructure, and Presentation.Common. Application depends on Domain. Infrastructure implements `ISensorStore`. Domain depends on nothing outward.
+Cli and Api depend on Application, Infrastructure, and Presentation.Common. Application depends on Domain. Infrastructure implements `ISensorRepo`. Domain depends on nothing outward.
 
 ## Why these choices
 
-The task allows the storage engine, architectural style, and language, and prefers C# / .NET 8 or 10. .NET 8 matches that preference and is what this solution targets. SQLite gives the idempotency keys a real unique constraint without a database server. Raw `Microsoft.Data.Sqlite` keeps the store one concrete class. A generic repository is out of scope. So is a message broker, authentication, a UI, and rule CRUD. Rules change by editing `data/rules.json`.
+The task allows the storage engine, architectural style, and language, and prefers C# / .NET 8 or 10. .NET 8 matches that preference and is what this solution targets. SQLite gives the idempotency keys a real unique constraint without a database server. Raw `Microsoft.Data.Sqlite` keeps the repo one concrete class. A generic repository is out of scope. So is a message broker, authentication, a UI, and rule CRUD. Rules change by editing `data/rules.json`.
 
 Clean Architecture here is six projects and two interfaces:
 
 - `IOperator` exists because a new operator must be addable without editing the evaluation loop.
-- `ISensorStore` exists so the use cases depend on a port, not on SQLite.
+- `ISensorRepo` exists so the use cases depend on a port, not on SQLite.
 
 There is no port for the file system. The CLI reads `readings.jsonl` and asks `RulesFileLoader` for rules, then passes those values into the use case.
 
 ## SOLID
 
-- Each operator class handles one comparison or the sustained scan. The use cases orchestrate. `SqliteStore` only persists.
+- Each operator class handles one comparison or the sustained scan. The use cases orchestrate. `SqliteRepo` only persists.
 - A new operator is a new class registered in `OperatorFactory.Create`. `EvaluationEngine` looks operators up by name.
 - Point operators are interchangeable behind `IOperator.EvaluatePoint`. `SustainedAbove` is the stateful implementation of the same interface and is selected with `IsStateful`.
-- `ISensorStore` only has the operations the use cases need. It is not `IRepository<T>`.
-- Use cases take `ISensorStore`. `SqliteStore` is constructed in the CLI and the API.
+- `ISensorRepo` only has the operations the use cases need. It is not `IRepository<T>`.
+- Use cases take `ISensorRepo`. `SqliteRepo` is constructed in the CLI and the API.
 
 ## Rule model
 

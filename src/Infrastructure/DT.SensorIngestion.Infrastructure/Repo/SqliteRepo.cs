@@ -1,18 +1,18 @@
 using System.Globalization;
 using System.Text.Json;
-using DT.SensorIngestion.Application.Storage;
+using DT.SensorIngestion.Application.Repo;
 using DT.SensorIngestion.Domain.Evaluation;
 using DT.SensorIngestion.Domain.Readings;
 using DT.SensorIngestion.Domain.Rules;
 using Microsoft.Data.Sqlite;
 
-namespace DT.SensorIngestion.Infrastructure.Storage;
+namespace DT.SensorIngestion.Infrastructure.Repo;
 
-public sealed class SqliteStore : ISensorStore, IDisposable
+public sealed class SqliteRepo : ISensorRepo, IDisposable
 {
     private readonly SqliteConnection _connection;
 
-    public SqliteStore(string databasePath)
+    public SqliteRepo(string databasePath)
     {
         var directory = Path.GetDirectoryName(Path.GetFullPath(databasePath));
         if (!string.IsNullOrEmpty(directory))

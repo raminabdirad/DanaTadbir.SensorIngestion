@@ -2,9 +2,9 @@ using DT.SensorIngestion.Domain.Evaluation;
 using DT.SensorIngestion.Domain.Readings;
 using DT.SensorIngestion.Domain.Rules;
 
-namespace DT.SensorIngestion.Application.Storage;
+namespace DT.SensorIngestion.Application.Repo;
 
-public interface ISensorStore
+public interface ISensorRepo
 {
     bool TryInsertReading(ReadingEntity reading);
 

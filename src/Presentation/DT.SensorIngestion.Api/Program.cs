@@ -1,7 +1,7 @@
 using System.Globalization;
 using DT.SensorIngestion.Application.Aggregation;
 using DT.SensorIngestion.Domain.Readings;
-using DT.SensorIngestion.Infrastructure.Storage;
+using DT.SensorIngestion.Infrastructure.Repo;
 using DT.SensorIngestion.Presentation.Common;
 
 var settings = AppSettings.Load();
@@ -31,8 +31,8 @@ app.MapGet(api.AggregateRoute, (HttpRequest request) =>
 
     var databasePath = settings.Database.ResolvePath(query[api.DatabaseParameter].ToString().Trim());
 
-    using var store = new SqliteStore(databasePath);
-    var buckets = new AggregateReadingsUseCase(store).Execute(deviceId, metric, from, to, bucketSeconds);
+    using var repo = new SqliteRepo(databasePath);
+    var buckets = new AggregateReadingsUseCase(repo).Execute(deviceId, metric, from, to, bucketSeconds);
     return Results.Json(buckets.Select(bucket => new
     {
         start = bucket.BucketStart,

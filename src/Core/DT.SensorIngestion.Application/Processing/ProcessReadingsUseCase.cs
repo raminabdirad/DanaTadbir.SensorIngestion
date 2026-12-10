@@ -1,5 +1,5 @@
 using System.Globalization;
-using DT.SensorIngestion.Application.Storage;
+using DT.SensorIngestion.Application.Repo;
 using DT.SensorIngestion.Domain.Evaluation;
 using DT.SensorIngestion.Domain.Operators;
 using DT.SensorIngestion.Domain.Readings;
@@ -9,12 +9,12 @@ namespace DT.SensorIngestion.Application.Processing;
 
 public sealed class ProcessReadingsUseCase
 {
-    readonly ISensorStore _store;
+    readonly ISensorRepo _repo;
     readonly IEnumerable<IOperator> _operators;
 
-    public ProcessReadingsUseCase(ISensorStore store, IEnumerable<IOperator> operators)
+    public ProcessReadingsUseCase(ISensorRepo repo, IEnumerable<IOperator> operators)
     {
-        _store = store;
+        _repo = repo;
         _operators = operators;
     }
 
@@ -43,11 +43,11 @@ public sealed class ProcessReadingsUseCase
 
         var stored = DeduplicationHelper.FirstWins(valid, out var removed);
         foreach (var reading in stored)
-            _store.TryInsertReading(reading);
+            _repo.TryInsertReading(reading);
 
         var evaluation = EvaluationEngine.Evaluate(stored, rules, _operators, alertCooldown);
-        _store.ReplaceRuleResults(evaluation.Evaluations);
-        _store.ReplaceAlerts(evaluation.Alerts);
+        _repo.ReplaceRuleResults(evaluation.Evaluations);
+        _repo.ReplaceAlerts(evaluation.Alerts);
 
         foreach (var episode in evaluation.QualifyingEpisodes)
         {

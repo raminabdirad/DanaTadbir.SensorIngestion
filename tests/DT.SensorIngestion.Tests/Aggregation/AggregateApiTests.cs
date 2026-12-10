@@ -1,7 +1,7 @@
 using System.Net;
 using System.Text.Json;
 using DT.SensorIngestion.Domain.Rules;
-using DT.SensorIngestion.Infrastructure.Storage;
+using DT.SensorIngestion.Infrastructure.Repo;
 using DT.SensorIngestion.Tests.Processing;
 using Microsoft.AspNetCore.Mvc.Testing;
 
@@ -32,8 +32,8 @@ public class AggregateApiTests : IClassFixture<WebApplicationFactory<Api.Program
 
         try
         {
-            using (var store = new SqliteStore(db))
-                ProcessRunnerHelper.Run(store, lines, rules);
+            using (var repo = new SqliteRepo(db))
+                ProcessRunnerHelper.Run(repo, lines, rules);
 
             var response = await _client.GetAsync(
                 "/aggregate?device=FAN-03&metric=temperature&from=2025-06-01T08:13:00Z&to=2025-06-01T08:14:00Z&bucketSeconds=60&db="

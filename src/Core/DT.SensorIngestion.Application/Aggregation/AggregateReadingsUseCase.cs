@@ -1,15 +1,15 @@
-using DT.SensorIngestion.Application.Storage;
+using DT.SensorIngestion.Application.Repo;
 using DT.SensorIngestion.Domain.Aggregation;
 
 namespace DT.SensorIngestion.Application.Aggregation;
 
 public sealed class AggregateReadingsUseCase
 {
-    private readonly ISensorStore _store;
+    private readonly ISensorRepo _repo;
 
-    public AggregateReadingsUseCase(ISensorStore store)
+    public AggregateReadingsUseCase(ISensorRepo repo)
     {
-        _store = store;
+        _repo = repo;
     }
 
     public IList<AggregateBucketModel> Execute(
@@ -19,7 +19,7 @@ public sealed class AggregateReadingsUseCase
         DateTimeOffset to,
         int bucketSeconds)
     {
-        var readings = _store.GetAcceptableReadings(deviceId, metric, from, to);
+        var readings = _repo.GetAcceptableReadings(deviceId, metric, from, to);
         return AggregationHelper.Bucket(readings, from, to, bucketSeconds);
     }
 }
