@@ -1,10 +1,10 @@
 namespace DT.SensorIngestion.Domain.Operators;
 
-// All operators are listed here, not inside the engine. To add one: write the class, add one line here, done.
-// I used a plain list and not assembly scanning. It is easy to read and debug, and no reflection magic.
-public static class OperatorFactory
+// all operators are listed here, not inside the engine.
+// for adding a new one: write the class, add one line here, done.
+public static class OperatorRegistry
 {
-    public static IEnumerable<IOperator> Create() =>
+    public static IEnumerable<IOperator> GetAll() =>
     [
         new GreaterThanOperator(),
         new GreaterThanOrEqualOperator(),

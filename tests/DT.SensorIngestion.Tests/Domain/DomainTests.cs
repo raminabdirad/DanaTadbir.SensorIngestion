@@ -2,7 +2,7 @@ namespace DT.SensorIngestion.Tests.Domain;
 
 public class DomainTests
 {
-    private static readonly IEnumerable<IOperator> Operators = OperatorFactory.Create();
+    private static readonly IEnumerable<IOperator> Operators = OperatorRegistry.GetAll();
     private static readonly IEnumerable<IPointOperator> PointOperators = Operators.OfType<IPointOperator>().ToList();
     private static readonly TimeSpan Cooldown = TimeSpan.FromMinutes(5);
 

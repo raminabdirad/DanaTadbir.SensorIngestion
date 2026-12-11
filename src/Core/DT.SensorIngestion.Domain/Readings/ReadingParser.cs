@@ -1,8 +1,6 @@
 namespace DT.SensorIngestion.Domain.Readings;
 
-// I split "is it JSON?" from "is it a good reading?". The report needs both.
-// A line with good JSON but a bad value (like value: null) counts as parsed AND invalid.
-// A line that is not JSON at all counts as neither. One bool can't say all this, so I return 3 things.
+// this model is for making "is it JSON?" and "is it a good reading?" distinct states
 public readonly record struct LineParseModel(bool ParsedJson, ReadingEntity? Reading, string? Reason);
 
 public static class ReadingParser
@@ -62,8 +60,7 @@ public static class ReadingParser
         if (string.IsNullOrWhiteSpace(text))
             return false;
 
-        // I want Z or +00:00 here, not any date that parses. Without it, .NET uses the local time zone,
-        // and the same file could give different alerts on another machine.
+        // the time in the readings file must be UTC (Z or +00:00).
         var explicitUtc = text.EndsWith("Z", StringComparison.Ordinal) || text.EndsWith("+00:00", StringComparison.Ordinal);
         if (!explicitUtc)
             return false;
@@ -74,7 +71,7 @@ public static class ReadingParser
         return timestamp.Offset == TimeSpan.Zero;
     }
 
-    // Reads a property that must be a JSON string and must not be blank. Missing, wrong type, empty and whitespace all fail.
+    // this helper method reads a property that must be a non-blank JSON string.
     static bool TryGetRequiredString(JsonElement parent, string name, out string value)
     {
         value = "";

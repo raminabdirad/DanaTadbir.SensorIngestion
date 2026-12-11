@@ -9,7 +9,7 @@ internal static class ProcessRunnerHelper
         IProcessLogger? logger = null)
     {
         var processing = ConfigLoader.Load().Processing;
-        return new ProcessReadingsUseCase(repo, OperatorFactory.Create(), logger ?? new NullProcessLogger()).Execute(
+        return new ProcessReadingsUseCase(repo, OperatorRegistry.GetAll(), logger ?? new NullProcessLogger()).Execute(
             new LineReadingSource(lines),
             rules,
             processing.AlertCooldown,

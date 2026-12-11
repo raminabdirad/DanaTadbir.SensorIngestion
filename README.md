@@ -52,7 +52,7 @@ There is no port for the file system. The CLI reads `readings.jsonl` and asks `R
 ## SOLID
 
 - Each operator class handles one comparison or the sustained scan. The use cases orchestrate. `SqliteRepo` only persists.
-- A new operator is a new class registered in `OperatorFactory.Create`. `EvaluationEngine` looks operators up by name. A new input source implements `IReadingSource`. A new aggregation implements `IAggregator`.
+- A new operator is a new class registered in `OperatorRegistry.GetAll`. `EvaluationEngine` looks operators up by name. A new input source implements `IReadingSource`. A new aggregation implements `IAggregator`.
 - `IOperator` only carries a name. Point operators implement `IPointOperator.EvaluatePoint` and judge one reading. `SustainedAbove` implements `ISeriesOperator.EvaluateSeries` and returns episodes from an ordered series. No operator has to implement a method it does not use, and the engine picks the call by interface type.
 - `ISensorRepo` only has the operations the use cases need. It is not `IRepository<T>`.
 - Use cases take their ports by constructor. `AddSensorIngestion` registers `SqliteRepo` as scoped, `TimeBucketAggregator` and the operators as singletons, and the two query use cases as scoped. A host setting named `Database:FilePath` overrides the database path in `configRegistry.json`. The CLI registers `ConsoleProcessLogger` and `ProcessReadingsUseCase` itself, because processing is not an API service. API tests replace the `ISensorRepo` registration with a database of their own.
@@ -138,7 +138,7 @@ alerts generated: 29
 ## Adding an operator
 
 1. Add a class that implements `IPointOperator` (one reading at a time) or `ISeriesOperator` (an ordered series).
-2. Register it in `OperatorFactory.Create`.
+2. Register it in `OperatorRegistry.GetAll`.
 3. Put the operator name and parameters in `rules.json`.
 
 `EvaluationEngine` does not switch on operator names.

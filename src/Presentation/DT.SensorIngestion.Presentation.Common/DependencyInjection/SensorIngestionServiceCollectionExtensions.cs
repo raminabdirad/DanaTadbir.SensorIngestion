@@ -10,7 +10,7 @@ public static class SensorIngestionServiceCollectionExtensions
         // and the container disposes it for me.
         services.AddSingleton(config);
         services.AddSingleton<IAggregator, TimeBucketAggregator>();
-        foreach (var op in OperatorFactory.Create())
+        foreach (var op in OperatorRegistry.GetAll())
             services.AddSingleton(op);
 
         services.AddScoped<ISensorRepo>(provider =>
