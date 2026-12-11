@@ -1,6 +1,7 @@
 global using System.Text.Json;
 global using DT.SensorIngestion.Application.Aggregation;
 global using DT.SensorIngestion.Application.Alerts;
+global using DT.SensorIngestion.Application.Processing;
 global using DT.SensorIngestion.Application.Repo;
 global using DT.SensorIngestion.Domain.Aggregation;
 global using DT.SensorIngestion.Domain.Evaluation;

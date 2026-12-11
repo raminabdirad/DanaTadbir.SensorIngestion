@@ -84,8 +84,8 @@ public class PipelineTests
     public void Real_file_matches_the_locked_counters()
     {
         var processing = ConfigLoader.Load().Processing;
-        var lines = File.ReadAllLines(processing.ReadingsPath);
-        var rules = RulesFileLoader.Load(processing.RulesPath);
+        var lines = new FolderReadingSource(processing.ReadingsFolderPath).ReadLines();
+        var rules = RulesFolderLoader.Load(processing.RulesFolderPath);
         var db = Path.Combine(Path.GetTempPath(), $"sensor-{Guid.NewGuid():N}.db");
 
         try

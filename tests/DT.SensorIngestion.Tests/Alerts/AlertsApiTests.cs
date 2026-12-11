@@ -10,8 +10,7 @@ public class AlertsApiTests : IClassFixture<WebApplicationFactory<Api.Program>>
     }
 
     private HttpClient CreateClient(string databasePath) =>
-        _factory.WithWebHostBuilder(host => host.ConfigureServices(services =>
-            services.AddScoped<ISensorRepo>(_ => new SqliteRepo(databasePath)))).CreateClient();
+        _factory.WithDatabase(databasePath).CreateClient();
 
     [Fact]
     public async Task Get_alerts_returns_the_stored_alert_and_filters_are_optional()
@@ -61,7 +60,7 @@ public class AlertsApiTests : IClassFixture<WebApplicationFactory<Api.Program>>
     [Fact]
     public async Task Get_alerts_rejects_a_timestamp_that_is_not_utc()
     {
-        var response = await _factory.CreateClient().GetAsync("/alerts?from=2025-06-01T08:00:00");
+        var response = await _factory.WithoutStartupRun().CreateClient().GetAsync("/alerts?from=2025-06-01T08:00:00");
 
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
         Assert.Equal("'2025-06-01T08:00:00' is not an explicit UTC timestamp.", await response.Content.ReadAsStringAsync());

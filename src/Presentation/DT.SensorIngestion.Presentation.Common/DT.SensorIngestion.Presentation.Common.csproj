@@ -19,6 +19,9 @@
 
   <ItemGroup>
     <Content Include="configRegistry.json" CopyToOutputDirectory="PreserveNewest" />
+    <!-- The input files live in the solution's data folder. I copy them next to the exe, into the folders named in configRegistry.json. -->
+    <Content Include="..\..\..\data\Readings\*.jsonl" Link="readings\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+    <Content Include="..\..\..\data\Rules\*.json" Link="rules\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 
 </Project>

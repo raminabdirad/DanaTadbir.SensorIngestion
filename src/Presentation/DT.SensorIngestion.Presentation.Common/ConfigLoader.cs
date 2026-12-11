@@ -11,9 +11,11 @@ public static class ConfigLoader
     };
 
     // I read the config from next to the exe (AppContext.BaseDirectory), not the current folder,
-    // so the CLI and the API find it from anywhere.
-    // Paths must be absolute because both apps must open the same database file. A relative path
-    // would point to a different place for each app, and we would get two databases.
+    // so the API finds it from anywhere.
+    // The database path must be absolute, so it can't change with the way the app is started. If it were relative,
+    // starting the API from another folder could create a second, empty database.
+    // The readings and rules folders are the opposite on purpose. They are relative to the application root,
+    // and ProcessingConfigModel turns them into full paths. So here I only check that they are not empty.
     public static ConfigModel Load()
     {
         var path = Path.Combine(AppContext.BaseDirectory, FileName);
@@ -21,9 +23,15 @@ public static class ConfigLoader
             ?? throw new InvalidOperationException($"'{path}' is empty.");
 
         RequireAbsolute(config.Database.FilePath, "database.filePath");
-        RequireAbsolute(config.Processing.ReadingsPath, "processing.readingsPath");
-        RequireAbsolute(config.Processing.RulesPath, "processing.rulesPath");
+        RequireText(config.Processing.ReadingsFolder, "processing.readingsFolder");
+        RequireText(config.Processing.RulesFolder, "processing.rulesFolder");
         return config;
+    }
+
+    static void RequireText(string value, string name)
+    {
+        if (string.IsNullOrWhiteSpace(value))
+            throw new InvalidOperationException($"{name} must not be empty.");
     }
 
     static void RequireAbsolute(string path, string name)

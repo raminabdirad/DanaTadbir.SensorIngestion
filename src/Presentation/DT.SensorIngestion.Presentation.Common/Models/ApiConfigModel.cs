@@ -6,6 +6,8 @@ public sealed class ApiConfigModel
 
     public required string AlertsRoute { get; init; }
 
+    public required string ProcessRoute { get; init; }
+
     public required string ContentType { get; init; }
 
     public required string DeviceParameter { get; init; }

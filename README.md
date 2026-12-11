@@ -1,22 +1,29 @@
 # DanaTadbir sensor ingestion
 
-.NET 8 CLI that reads `readings.jsonl`, loads seed rules from `rules.json`, classifies readings, and raises cooldown-deduplicated sustained alerts. Aggregation of acceptable readings is a GET endpoint. Domain logic does not reference SQLite, the console, or HTTP.
+.NET 8 web API that reads the `*.jsonl` readings files and the `*.json` rules files from two folders, classifies readings, and raises cooldown-deduplicated sustained alerts. It processes the folders when it starts and again on `POST /process`. Aggregation of acceptable readings and the stored alerts are GET endpoints. Domain logic does not reference SQLite, the console, or HTTP.
 
 ## Run
 
 ```text
-dotnet run --project src/Presentation/DT.SensorIngestion.Cli
 dotnet run --project src/Presentation/DT.SensorIngestion.Api
 ```
 
 ```text
+POST http://localhost:5080/process
 GET http://localhost:5080/aggregate?device=FAN-03&metric=temperature&from=2025-06-01T08:13:00Z&to=2025-06-01T08:14:00Z&bucketSeconds=60
 GET http://localhost:5080/aggregate?device=FAN-03&metric=temperature
 GET http://localhost:5080/alerts
 GET http://localhost:5080/alerts?device=PUMP-01&metric=temperature&rule=overheating
 ```
 
-The CLI and the API take no paths from the command line or the query string. Every path comes from `src/Presentation/DT.SensorIngestion.Presentation.Common/configRegistry.json` as an absolute path: `processing.readingsPath`, `processing.rulesPath` and `database.filePath`. They point into the `data/` folder at the solution root: `data/Readings/readings.jsonl`, `data/Rules/rules.json`, and `data/DB/sensor-ingestion.db` (created on the first run). The CLI and the API therefore share one database. The CLI rejects any argument. The loader rejects a relative path. The paths in the shipped file match this checkout (`D:/DanaTadbir.SensorIngestion`), so edit them if the repository lives elsewhere.
+The API takes no file paths from the query string or the command line, so a caller can start a run but cannot choose which files the server reads. The inputs come from `src/Presentation/DT.SensorIngestion.Presentation.Common/configRegistry.json`:
+
+- `processing.readingsFolder` and `processing.rulesFolder` are folder names (`readings` and `rules`) relative to the application root, which is the folder of the running exe, the same place `configRegistry.json` is read from. The project copies `data/Readings/*.jsonl` and `data/Rules/*.json` from the solution into those two folders at build time, so `data/` stays the place you edit.
+- The app does not care about file names. It reads every `*.jsonl` file in the readings folder, in file name order, as one stream, and merges the rules of every `*.json` file in the rules folder. A rule id used in two files, a missing folder, or a folder with no matching files is an error that names the folder or the files.
+- `database.filePath` is an absolute path (`data/DB/sensor-ingestion.db`, created on the first run). The loader rejects a relative one. Edit it if the repository does not live in `D:/DanaTadbir.SensorIngestion`.
+- `processing.runOnStartup` (default `true`) processes both folders once while the API starts. If that run fails, the error is logged and the API keeps serving what is stored. A host setting `Processing:RunOnStartup=false` turns it off.
+
+`POST /process` has no parameters. It runs the same processing and returns the report as JSON (`200`). A run that is already going gives `409`, and a missing folder or an invalid rules file gives `500` with the message. Only one run can be active at a time.
 
 ```text
 dotnet test
@@ -30,13 +37,14 @@ Requires the .NET 8 SDK.
 |---|---|---|
 | `src/Core` | `DT.SensorIngestion.Domain` | Readings, rules, operators, classification, aggregation. No I/O. |
 | `src/Core` | `DT.SensorIngestion.Application` | `ProcessReadingsUseCase`, `AggregateReadingsUseCase`, and `ISensorRepo`. |
-| `src/Infrastructure` | `DT.SensorIngestion.Infrastructure` | `SqliteRepo` (`Microsoft.Data.Sqlite` only) and the rules file loader. |
+| `src/Infrastructure` | `DT.SensorIngestion.Infrastructure` | `SqliteRepo` (`Microsoft.Data.Sqlite` only), and the readings and rules folder loaders. |
 | `src/Presentation` | `DT.SensorIngestion.Presentation.Common` | `configRegistry.json`, the typed settings, and `AddSensorIngestion`, the registration both hosts call. Messages and log lines are written in code. |
-| `src/Presentation` | `DT.SensorIngestion.Cli` | Composition root for processing. Adds the console logger and `ProcessReadingsUseCase` on top of the shared registration. |
-| `src/Presentation` | `DT.SensorIngestion.Api` | `GET /aggregate` and `GET /alerts`. Resolves the query use cases from the host container. |
+| `src/Presentation` | `DT.SensorIngestion.Api` | `POST /process`, `GET /aggregate` and `GET /alerts`. `ProcessRunCoordinator` starts every run (startup and `POST /process`) and allows one at a time. Resolves the use cases from the host container. |
 | `tests` | `DT.SensorIngestion.Tests` | xUnit. |
 
-Cli and Api depend on Application, Infrastructure, and Presentation.Common. Presentation.Common references Application and Infrastructure as well, because `AddSensorIngestion` names `SqliteRepo` and the use cases. Application depends on Domain. Infrastructure implements `ISensorRepo`. Domain depends on nothing outward.
+There is no command line project. An earlier version had one, and its only job (process the files and print the report) is now the startup run and `POST /process`. The report is returned as JSON and also written to the log.
+
+Api depends on Application, Infrastructure, and Presentation.Common. Presentation.Common references Application and Infrastructure as well, because `AddSensorIngestion` names `SqliteRepo` and the use cases. Application depends on Domain. Infrastructure implements `ISensorRepo`. Domain depends on nothing outward.
 
 ## Why these choices
 
@@ -47,7 +55,7 @@ Clean Architecture here is six projects and two interfaces:
 - `IOperator`, with `IPointOperator` and `ISeriesOperator`, exists because a new operator must be addable without editing the evaluation loop.
 - `ISensorRepo` exists so the use cases depend on a port, not on SQLite.
 
-There is no port for the file system. The CLI reads `readings.jsonl` and asks `RulesFileLoader` for rules, then passes those values into the use case.
+The readings come in through `IReadingSource`. The folder implementation is `FolderReadingSource`. Rules are not behind a port: `ProcessRunCoordinator` asks `RulesFolderLoader` for them and passes the list into the use case.
 
 ## SOLID
 
@@ -55,7 +63,7 @@ There is no port for the file system. The CLI reads `readings.jsonl` and asks `R
 - A new operator is a new class registered in `OperatorRegistry.GetAll`. `EvaluationEngine` looks operators up by name. A new input source implements `IReadingSource`. A new aggregation implements `IAggregator`.
 - `IOperator` only carries a name. Point operators implement `IPointOperator.EvaluatePoint` and judge one reading. `SustainedAbove` implements `ISeriesOperator.EvaluateSeries` and returns episodes from an ordered series. No operator has to implement a method it does not use, and the engine picks the call by interface type.
 - `ISensorRepo` only has the operations the use cases need. It is not `IRepository<T>`.
-- Use cases take their ports by constructor. `AddSensorIngestion` registers `SqliteRepo` as scoped, `TimeBucketAggregator` and the operators as singletons, and the two query use cases as scoped. A host setting named `Database:FilePath` overrides the database path in `configRegistry.json`. The CLI registers `ConsoleProcessLogger` and `ProcessReadingsUseCase` itself, because processing is not an API service. API tests replace the `ISensorRepo` registration with a database of their own.
+- Use cases take their ports by constructor. `AddSensorIngestion` registers `SqliteRepo` as scoped, `TimeBucketAggregator` and the operators as singletons, and the two query use cases as scoped. A host setting named `Database:FilePath` overrides the database path in `configRegistry.json`. `ProcessReadingsUseCase` is scoped too. The API registers the `IProcessLogger` (an adapter over `ILogger`), the run coordinator, and the startup service. API tests replace the `ISensorRepo` registration with a database of their own and switch the startup run off.
 
 ## Rule model
 
@@ -115,9 +123,9 @@ Classification still marks every strictly-above sample inside a qualifying episo
 
 ## Idempotency
 
-Readings use the primary key `(device_id, metric, ts, seq)` and `INSERT OR IGNORE` after within-file first-wins. Timestamps are stored in UTC with a fixed seven fractional digits (`yyyy-MM-dd'T'HH:mm:ss.fffffff'Z'`), so a value the parser accepted with fractional seconds is not truncated and a text comparison still follows event time. Rule results and alerts are deleted and rewritten from the current file and rules on every `process`. Running the same file with the same rules does not add a second reading or a second alert. The printed counters describe that file, so they stay the same on the second run.
+Readings use the primary key `(device_id, metric, ts, seq)` and `INSERT OR IGNORE` after within-file first-wins. Timestamps are stored in UTC with a fixed seven fractional digits (`yyyy-MM-dd'T'HH:mm:ss.fffffff'Z'`), so a value the parser accepted with fractional seconds is not truncated and a text comparison still follows event time. Rule results and alerts are deleted and rewritten from the current files and rules on every run. Running the same files with the same rules does not add a second reading or a second alert. The report counters describe the files of that run, so they stay the same on the second run. Readings are never deleted: if you remove a file from the readings folder, its rows stay in the database, but they have no rule results after the next run, so aggregation (which only uses acceptable readings) no longer sees them.
 
-On `data/Readings/readings.jsonl` with `data/Rules/rules.json` the report is:
+On the shipped `data/Readings/readings.jsonl` with `data/Rules/rules.json` the report is:
 
 ```text
 total lines read: 2150

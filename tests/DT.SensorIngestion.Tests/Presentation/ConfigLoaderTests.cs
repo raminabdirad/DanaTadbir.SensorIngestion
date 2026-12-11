@@ -13,12 +13,24 @@ public class ConfigLoaderTests
     }
 
     [Fact]
-    public void Shipped_paths_are_absolute_and_the_input_files_exist()
+    public void Database_path_is_absolute_and_the_input_folders_are_relative_to_the_application_root()
     {
         var config = ConfigLoader.Load();
 
         Assert.True(Path.IsPathFullyQualified(config.Database.FilePath));
-        Assert.True(File.Exists(config.Processing.RulesPath));
-        Assert.True(File.Exists(config.Processing.ReadingsPath));
+        Assert.False(Path.IsPathRooted(config.Processing.ReadingsFolder));
+        Assert.False(Path.IsPathRooted(config.Processing.RulesFolder));
+        Assert.Equal(
+            Path.Combine(AppContext.BaseDirectory, config.Processing.ReadingsFolder),
+            config.Processing.ReadingsFolderPath.TrimEnd(Path.DirectorySeparatorChar));
+    }
+
+    [Fact]
+    public void The_shipped_input_folders_are_copied_next_to_the_application_and_hold_files()
+    {
+        var processing = ConfigLoader.Load().Processing;
+
+        Assert.NotEmpty(Directory.GetFiles(processing.ReadingsFolderPath, FolderReadingSource.FilePattern));
+        Assert.NotEmpty(Directory.GetFiles(processing.RulesFolderPath, RulesFolderLoader.FilePattern));
     }
 }

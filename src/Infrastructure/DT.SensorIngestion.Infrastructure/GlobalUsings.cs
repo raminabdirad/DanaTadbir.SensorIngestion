@@ -5,4 +5,5 @@ global using DT.SensorIngestion.Application.Repo;
 global using DT.SensorIngestion.Domain.Evaluation;
 global using DT.SensorIngestion.Domain.Readings;
 global using DT.SensorIngestion.Domain.Rules;
+global using DT.SensorIngestion.Infrastructure.Files;
 global using Microsoft.Data.Sqlite;

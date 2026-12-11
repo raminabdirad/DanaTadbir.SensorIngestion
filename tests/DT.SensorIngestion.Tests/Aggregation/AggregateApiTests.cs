@@ -10,8 +10,7 @@ public class AggregateApiTests : IClassFixture<WebApplicationFactory<Api.Program
     }
 
     private HttpClient CreateClient(string databasePath) =>
-        _factory.WithWebHostBuilder(host => host.ConfigureServices(services =>
-            services.AddScoped<ISensorRepo>(_ => new SqliteRepo(databasePath)))).CreateClient();
+        _factory.WithDatabase(databasePath).CreateClient();
 
     [Fact]
     public async Task Get_aggregate_returns_acceptable_buckets()
@@ -93,7 +92,7 @@ public class AggregateApiTests : IClassFixture<WebApplicationFactory<Api.Program
     [Fact]
     public async Task Get_aggregate_rejects_a_bucket_size_that_is_not_a_positive_integer()
     {
-        var response = await _factory.CreateClient().GetAsync("/aggregate?device=FAN-03&metric=temperature&bucketSeconds=0");
+        var response = await _factory.WithoutStartupRun().CreateClient().GetAsync("/aggregate?device=FAN-03&metric=temperature&bucketSeconds=0");
 
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
         Assert.Equal("bucketSeconds must be a positive integer.", await response.Content.ReadAsStringAsync());
@@ -102,7 +101,7 @@ public class AggregateApiTests : IClassFixture<WebApplicationFactory<Api.Program
     [Fact]
     public async Task Get_aggregate_rejects_a_missing_parameter()
     {
-        var response = await _factory.CreateClient().GetAsync("/aggregate");
+        var response = await _factory.WithoutStartupRun().CreateClient().GetAsync("/aggregate");
 
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
         Assert.Equal("device is required.", await response.Content.ReadAsStringAsync());

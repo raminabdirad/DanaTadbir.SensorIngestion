@@ -4,9 +4,9 @@ public static class SensorIngestionServiceCollectionExtensions
 {
     public static IServiceCollection AddSensorIngestion(this IServiceCollection services, ConfigModel config)
     {
-        // Everything the CLI and the API share is here, so both are wired the same way.
+        // Everything the host needs from the core is registered here, in one place.
         // The aggregator and operators have no state, so one shared instance is fine.
-        // The repo holds a connection, so I made it scoped (one per request, or one per CLI run)
+        // The repo holds a connection, so I made it scoped (one per request, or one per processing run)
         // and the container disposes it for me.
         services.AddSingleton(config);
         services.AddSingleton<IAggregator, TimeBucketAggregator>();
@@ -21,6 +21,8 @@ public static class SensorIngestionServiceCollectionExtensions
             return new SqliteRepo(path);
         });
 
+        // The host still has to register an IProcessLogger. Where the log lines go is its decision.
+        services.AddScoped<ProcessReadingsUseCase>();
         services.AddScoped<AggregateReadingsUseCase>();
         services.AddScoped<ReadAlertsUseCase>();
         return services;

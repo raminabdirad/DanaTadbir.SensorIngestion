@@ -3,7 +3,32 @@ var api = settings.Api;
 
 var builder = WebApplication.CreateBuilder(args);
 builder.Services.AddSensorIngestion(settings);
+builder.Services.AddSingleton<IProcessLogger, LoggerProcessLogger>();
+builder.Services.AddSingleton<ProcessRunCoordinator>();
+builder.Services.AddHostedService<StartupProcessingService>();
 var app = builder.Build();
+
+// POST, not GET, because it changes stored data (it inserts readings and replaces the rule results and alerts).
+// A GET can be repeated by browsers, link previews and crawlers, and it should never change anything.
+// There are no parameters on purpose. The folders come from configRegistry.json, so a caller can start a run
+// but can't choose which files the server reads.
+// The answer is the processing report as JSON. If a run is already going I return 409, and I don't queue another one.
+app.MapPost(api.ProcessRoute, (ProcessRunCoordinator coordinator) =>
+{
+    try
+    {
+        var report = coordinator.TryRun();
+        return report is null
+            ? Results.Text("A processing run is already in progress.", api.ContentType, statusCode: StatusCodes.Status409Conflict)
+            : Results.Json(report);
+    }
+    catch (Exception ex) when (ex is InvalidOperationException or JsonException or IOException)
+    {
+        // These are problems with the input folders or files (missing folder, no files, a broken or duplicate rule).
+        // The message says what to fix. It is a server side problem, so I use 500 and not 400.
+        return Results.Text(ex.Message, api.ContentType, statusCode: StatusCodes.Status500InternalServerError);
+    }
+});
 
 // I read the query by hand, using the names from configRegistry.json, not model binding.
 // This way the route and parameter names stay configurable.

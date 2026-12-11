@@ -3,8 +3,9 @@
     "filePath": "D:/DanaTadbir.SensorIngestion/data/DB/sensor-ingestion.db"
   },
   "processing": {
-    "readingsPath": "D:/DanaTadbir.SensorIngestion/data/Readings/readings.jsonl",
-    "rulesPath": "D:/DanaTadbir.SensorIngestion/data/Rules/rules.json",
+    "readingsFolder": "readings",
+    "rulesFolder": "rules",
+    "runOnStartup": true,
     "alertCooldownMinutes": 5,
     "rejectedLineMaxLength": 80,
     "timestampFormat": "yyyy-MM-dd'T'HH:mm:ss.fffffff'Z'"
@@ -12,6 +13,7 @@
   "api": {
     "aggregateRoute": "/aggregate",
     "alertsRoute": "/alerts",
+    "processRoute": "/process",
     "contentType": "text/plain",
     "deviceParameter": "device",
     "metricParameter": "metric",
