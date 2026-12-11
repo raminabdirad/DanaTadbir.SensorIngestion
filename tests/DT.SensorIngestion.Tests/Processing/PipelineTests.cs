@@ -72,6 +72,11 @@ public class PipelineTests
             var bucket = Assert.Single(buckets);
             Assert.Equal(1, bucket.Count);
             Assert.Equal(69.01m, bucket.Max);
+
+            var from = DateTimeOffset.Parse("2025-06-01T08:13:00Z");
+            var to = DateTimeOffset.Parse("2025-06-01T08:14:00Z");
+            Assert.Equal(69.01m, Assert.Single(repo.GetAcceptableReadings("FAN-03", "temperature", from, to)).Value);
+            Assert.Equal(1000000m, Assert.Single(repo.GetUnacceptableReadings("FAN-03", "temperature", from, to)).Value);
         }
         finally
         {

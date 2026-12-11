@@ -2,6 +2,8 @@ namespace DT.SensorIngestion.Domain.Evaluation;
 
 public sealed record EvaluationOutcomeModel(
 	IList<ReadingEvaluationModel> Evaluations,
+	IList<ReadingEntity> AcceptableReadings,
+	IList<ReadingEntity> UnacceptableReadings,
 	IList<SustainedEpisodeModel> QualifyingEpisodes,
 	IList<AlertEntity> Alerts,
 	int RuleEvaluationsPerformed,
@@ -9,9 +11,16 @@ public sealed record EvaluationOutcomeModel(
 
 public static class EvaluationEngine {
 	public static EvaluationOutcomeModel Evaluate(IList<ReadingEntity> readings, IList<RuleEntity> rules, IEnumerable<IOperator> operators, TimeSpan cooldown) {
-		// I find operators by name in a dictionary, no big switch here.
-		// So to add a new operator you only register it. This method never needs to know its name.
+		// lookup by name, so this method doesnt grow when an operator is added
 		var byName = operators.ToDictionary(o => o.Name, StringComparer.Ordinal);
+
+		// unknown name used to be skipped. that hid typos in rules.json (rule counted as loaded, never ran).
+		// now it fails the run. disabled rules too, otherwise the typo shows up only after someone enables it.
+		foreach (var rule in rules) {
+			if (!byName.TryGetValue(rule.Operator, out var known) || known is not (IPointOperator or ISeriesOperator))
+				throw new InvalidOperationException($"Rule '{rule.Id}' uses operator '{rule.Operator}', and that operator is not registered.");
+		}
+
 		var evaluations = 0;
 		var pointViolations = new Dictionary<ReadingKey, List<RuleViolationModel>>();
 
@@ -69,16 +78,25 @@ public static class EvaluationEngine {
 			}
 		}
 
-		var results = readings
-			.Select(reading => {
-				IList<RuleViolationModel> violations = pointViolations.TryGetValue(reading.Key, out var list) ? list : [];
-				return new ReadingEvaluationModel(reading, violations.Count == 0, violations);
-			})
-			.ToList();
+		var results = new List<ReadingEvaluationModel>(readings.Count);
+		var acceptable = new List<ReadingEntity>();
+		var unacceptable = new List<ReadingEntity>();
+
+		foreach (var reading in readings) {
+			IList<RuleViolationModel> violations = pointViolations.TryGetValue(reading.Key, out var list) ? list : [];
+			var ok = violations.Count == 0;
+			results.Add(new ReadingEvaluationModel(reading, ok, violations));
+
+			// two lists, not a flag you filter later. aggregation only ever sees the first one.
+			if (ok)
+				acceptable.Add(reading);
+			else
+				unacceptable.Add(reading);
+		}
 
 		var alerts = AlertPolicy.Select(episodes, cooldown);
 		var violationCount = results.Sum(r => r.Violations.Count);
-		return new(results, episodes, alerts, evaluations, violationCount);
+		return new(results, acceptable, unacceptable, episodes, alerts, evaluations, violationCount);
 	}
 
 	static string SustainedReason(SustainedEpisodeModel episode) {

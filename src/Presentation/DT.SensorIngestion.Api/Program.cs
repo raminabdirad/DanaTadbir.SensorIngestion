@@ -2,18 +2,16 @@ var settings = ConfigLoader.Load();
 var api = settings.Api;
 
 var builder = WebApplication.CreateBuilder(args);
-builder.Services.AddSensorIngestion(settings);
+builder.Services.AddRepoOperatorsAndUseCases(settings);
 builder.Services.AddSingleton<IProcessLogger, LoggerProcessLogger>();
 builder.Services.AddSingleton<ProcessRunCoordinator>();
 builder.Services.AddHostedService<StartupProcessingService>();
 var app = builder.Build();
 
-// POST, not GET, because it changes stored data (it inserts readings and replaces the rule results and alerts).
-// A GET can be repeated by browsers, link previews and crawlers, and it should never change anything.
-// There are no parameters on purpose. The folders come from configRegistry.json, so a caller can start a run
-// but can't choose which files the server reads.
-// The answer is the processing report as JSON. If a run is already going I return 409, and I don't queue another one.
-app.MapPost(api.ProcessRoute, (ProcessRunCoordinator coordinator) =>
+// GET, same as the other two routes, and no query params. folders come from config, so a caller
+// can start a run but cant pick the files. it does write (readings + a full rewrite of results and alerts).
+// report comes back as json. 409 if a run is already going, I dont queue a second one.
+app.MapGet(api.ProcessRoute, (ProcessRunCoordinator coordinator) =>
 {
     try
     {

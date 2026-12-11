@@ -1,6 +1,6 @@
 # DanaTadbir sensor ingestion
 
-.NET 8 web API that reads the `*.jsonl` readings files and the `*.json` rules files from two folders, classifies readings, and raises cooldown-deduplicated sustained alerts. It processes the folders when it starts and again on `POST /process`. Aggregation of acceptable readings and the stored alerts are GET endpoints. Domain logic does not reference SQLite, the console, or HTTP.
+.NET 8 web API that reads the `*.jsonl` readings files and the `*.json` rules files from two folders, classifies readings, and raises cooldown-deduplicated sustained alerts. It processes the folders when it starts and again on `GET /process`. Aggregation of the acceptable list and the stored alerts are GET endpoints too. Domain logic does not reference SQLite, the console, or HTTP.
 
 ## Run
 
@@ -9,7 +9,7 @@ dotnet run --project src/Presentation/DT.SensorIngestion.Api
 ```
 
 ```text
-POST http://localhost:5080/process
+GET http://localhost:5080/process
 GET http://localhost:5080/aggregate?device=FAN-03&metric=temperature&from=2025-06-01T08:13:00Z&to=2025-06-01T08:14:00Z&bucketSeconds=60
 GET http://localhost:5080/aggregate?device=FAN-03&metric=temperature
 GET http://localhost:5080/alerts
@@ -23,7 +23,7 @@ The API takes no file paths from the query string or the command line, so a call
 - `database.filePath` is an absolute path (`data/DB/sensor-ingestion.db`, created on the first run). The loader rejects a relative one. Edit it if the repository does not live in `D:/DanaTadbir.SensorIngestion`.
 - `processing.runOnStartup` (default `true`) processes both folders once while the API starts. If that run fails, the error is logged and the API keeps serving what is stored. A host setting `Processing:RunOnStartup=false` turns it off.
 
-`POST /process` has no parameters. It runs the same processing and returns the report as JSON (`200`). A run that is already going gives `409`, and a missing folder or an invalid rules file gives `500` with the message. Only one run can be active at a time.
+`GET /process` has no parameters. It runs the same processing and returns the report as JSON (`200`). A run that is already going gives `409`, and a missing folder, an unknown operator, or an invalid rules file gives `500` with the message. Only one run can be active at a time. A GET that writes is a trade-off: it is easy to call from a browser, and a browser or a link preview can also start a run. The run is idempotent, so a repeat does not duplicate rows or alerts.
 
 ```text
 dotnet test
@@ -38,19 +38,19 @@ Requires the .NET 8 SDK.
 | `src/Core` | `DT.SensorIngestion.Domain` | Readings, rules, operators, classification, aggregation. No I/O. |
 | `src/Core` | `DT.SensorIngestion.Application` | `ProcessReadingsUseCase`, `AggregateReadingsUseCase`, and `ISensorRepo`. |
 | `src/Infrastructure` | `DT.SensorIngestion.Infrastructure` | `SqliteRepo` (`Microsoft.Data.Sqlite` only), and the readings and rules folder loaders. |
-| `src/Presentation` | `DT.SensorIngestion.Presentation.Common` | `configRegistry.json`, the typed settings, and `AddSensorIngestion`, the registration both hosts call. Messages and log lines are written in code. |
-| `src/Presentation` | `DT.SensorIngestion.Api` | `POST /process`, `GET /aggregate` and `GET /alerts`. `ProcessRunCoordinator` starts every run (startup and `POST /process`) and allows one at a time. Resolves the use cases from the host container. |
+| `src/Presentation` | `DT.SensorIngestion.Presentation.Common` | `configRegistry.json`, the typed settings, and `AddRepoOperatorsAndUseCases`, which registers the sqlite repo, the operators, the aggregator and the three use cases. Messages and log lines are written in code. |
+| `src/Presentation` | `DT.SensorIngestion.Api` | `GET /process`, `GET /aggregate` and `GET /alerts`. `ProcessRunCoordinator` starts every run (startup and `GET /process`) and allows one at a time. Resolves the use cases from the host container. |
 | `tests` | `DT.SensorIngestion.Tests` | xUnit. |
 
-There is no command line project. An earlier version had one, and its only job (process the files and print the report) is now the startup run and `POST /process`. The report is returned as JSON and also written to the log.
+There is no command line project. An earlier version had one, and its only job (process the files and print the report) is now the startup run and `GET /process`. The report is returned as JSON and also written to the log.
 
-Api depends on Application, Infrastructure, and Presentation.Common. Presentation.Common references Application and Infrastructure as well, because `AddSensorIngestion` names `SqliteRepo` and the use cases. Application depends on Domain. Infrastructure implements `ISensorRepo`. Domain depends on nothing outward.
+That is five projects plus the test project. Api depends on Application, Infrastructure, and Presentation.Common. Presentation.Common references Application and Infrastructure as well, because `AddRepoOperatorsAndUseCases` names `SqliteRepo` and the use cases. Application depends on Domain. Infrastructure implements `ISensorRepo`. Domain depends on nothing outward.
 
 ## Why these choices
 
 The task allows the storage engine, architectural style, and language, and prefers C# / .NET 8 or 10. .NET 8 matches that preference and is what this solution targets. SQLite gives the idempotency keys a real unique constraint without a database server. Raw `Microsoft.Data.Sqlite` keeps the repo one concrete class. A generic repository is out of scope. So is a message broker, authentication, a UI, and rule CRUD. Rules change by editing `data/Rules/rules.json`.
 
-Clean Architecture here is six projects and two interfaces:
+Clean Architecture here is the five projects above. The split that matters:
 
 - `IOperator`, with `IPointOperator` and `ISeriesOperator`, exists because a new operator must be addable without editing the evaluation loop.
 - `ISensorRepo` exists so the use cases depend on a port, not on SQLite.
@@ -63,11 +63,22 @@ The readings come in through `IReadingSource`. The folder implementation is `Fol
 - A new operator is a new class registered in `OperatorRegistry.GetAll`. `EvaluationEngine` looks operators up by name. A new input source implements `IReadingSource`. A new aggregation implements `IAggregator`.
 - `IOperator` only carries a name. Point operators implement `IPointOperator.EvaluatePoint` and judge one reading. `SustainedAbove` implements `ISeriesOperator.EvaluateSeries` and returns episodes from an ordered series. No operator has to implement a method it does not use, and the engine picks the call by interface type.
 - `ISensorRepo` only has the operations the use cases need. It is not `IRepository<T>`.
-- Use cases take their ports by constructor. `AddSensorIngestion` registers `SqliteRepo` as scoped, `TimeBucketAggregator` and the operators as singletons, and the two query use cases as scoped. A host setting named `Database:FilePath` overrides the database path in `configRegistry.json`. `ProcessReadingsUseCase` is scoped too. The API registers the `IProcessLogger` (an adapter over `ILogger`), the run coordinator, and the startup service. API tests replace the `ISensorRepo` registration with a database of their own and switch the startup run off.
+- Use cases take their ports by constructor. `AddRepoOperatorsAndUseCases` registers `SqliteRepo` as scoped, `TimeBucketAggregator` and the operators as singletons, and the three use cases as scoped. A host setting named `Database:FilePath` overrides the database path in `configRegistry.json`. The API registers the `IProcessLogger` (an adapter over `ILogger`), the run coordinator, and the startup service. API tests replace the `ISensorRepo` registration with a database of their own and switch the startup run off.
+
+## Trade-offs
+
+- **Batch, not streaming.** `SustainedAbove` sorts a series and scans it once. The input is a finished folder, so nothing arrives late and there is no per-series state to keep between calls. A live feed would need a different operator that remembers where each series left off. The cost of the batch version is one sort per series per run, which is fine for about 2,000 rows.
+- **First row wins.** A repeat of `(deviceId, metric, ts, seq)` keeps the first row in file-name order. The database does the same with `INSERT OR IGNORE`. Last-wins would only help if the file marked a correction, and it does not. The order is file name, then line order, so two files that both contain the same key are deterministic.
+- **Rewrite, don't merge.** Rule results, the acceptable list, the unacceptable list and the alerts are deleted and written again on every run. Merging with the previous run could leave a row behind after a rule or a file was removed. The rewrite is one transaction, so a failure in the middle rolls back. Readings themselves are not deleted. Dropping a file from the folder leaves its old rows in `readings`, but the next run's lists no longer contain them, and aggregation reads the acceptable list.
+- **Two stored lists.** Classification builds `AcceptableReadings` and `UnacceptableReadings` and both are stored (`acceptable_readings`, `unacceptable_readings`). Aggregation reads the acceptable table. It does not filter a mixed table at query time. The per-reading reasons stay in `rule_results`, because a reading can break more than one rule.
+- **Alerts are filtered in memory.** The cooldown keeps that table small, so the filter stays next to the other query rules instead of in SQL.
+- **Operators are a list, not a scan of the assembly.** Adding one is a class plus a line in `OperatorRegistry`. A name that is not in that list fails the run. The engine still does not switch on names.
+- **One sqlite connection per scope.** A request and a processing run each get their own. Sharing one connection across requests would not be safe. The operators and the aggregator have no fields, so one shared instance is.
+- **Folders are copied next to the exe.** Editing `data/Readings` or `data/Rules` in the solution is the source. The running app sees the copy made at build time. A stale copy is the thing to check if a change to `data/` does not show up.
 
 ## Rule model
 
-A rule has `id`, `name`, `enabled`, `metric`, optional `deviceId`, `operator`, and that operator's parameters (`threshold`, `min`/`max`, or `durationSeconds`). A missing `deviceId` applies to every device that carries the metric. A disabled rule is loaded and counted, and it is not evaluated. If no enabled rule applies, the reading is acceptable.
+A rule has `id`, `name`, `enabled`, `metric`, optional `deviceId`, `operator`, and that operator's parameters (`threshold`, `min`/`max`, or `durationSeconds`). A missing `deviceId` applies to every device that carries the metric. A disabled rule is loaded and counted, and it is not evaluated. If no enabled rule applies, the reading is acceptable. If a rule names an operator that is not in `OperatorRegistry`, the run fails with the rule id and the operator name. It is not skipped. That check covers disabled rules too, so a typo does not wait until the rule is turned on.
 
 Operators are violation predicates. `GreaterThan` fires when the value is greater than the threshold. `Between` fires when the value is inside the inclusive `[min, max]` band. `Equal` is exact `decimal` equality.
 
@@ -113,7 +124,7 @@ State is per rule, device, and metric, because two thresholds on one series need
 
 `SustainedAbove` returns episodes. Alerts are produced from those episodes. After an alert for a `(rule, device, metric)`, the next qualifying episode becomes another alert only when its start is more than `processing.alertCooldownMinutes` (5) after the previous alert's end. A gap of that long or less suppresses the later alert and does not change the earlier alert's end or peak.
 
-Classification still marks every strictly-above sample inside a qualifying episode, including an episode whose alert was suppressed. The sample that ends the episode is not a `SustainedAbove` violation. A stretch shorter than 30 seconds is not one either. Point-rule violations are combined with those episode violations. One reading can violate more than one rule, so `rule violations` can exceed `unacceptable readings`.
+Classification puts every stored reading into one of two lists, acceptable or unacceptable. A sustained episode marks every strictly-above sample unacceptable, including an episode whose alert was suppressed. The sample that ends the episode is not a `SustainedAbove` violation. A stretch shorter than 30 seconds is not one either. Point-rule violations are combined with those episode violations. One reading can violate more than one rule, so `rule violations` can exceed `unacceptable readings`. The two lists are what gets stored, and `GET /aggregate` reads only the acceptable one.
 
 ## Aggregation
 
@@ -123,7 +134,7 @@ Classification still marks every strictly-above sample inside a qualifying episo
 
 ## Idempotency
 
-Readings use the primary key `(device_id, metric, ts, seq)` and `INSERT OR IGNORE` after within-file first-wins. Timestamps are stored in UTC with a fixed seven fractional digits (`yyyy-MM-dd'T'HH:mm:ss.fffffff'Z'`), so a value the parser accepted with fractional seconds is not truncated and a text comparison still follows event time. Rule results and alerts are deleted and rewritten from the current files and rules on every run. Running the same files with the same rules does not add a second reading or a second alert. The report counters describe the files of that run, so they stay the same on the second run. Readings are never deleted: if you remove a file from the readings folder, its rows stay in the database, but they have no rule results after the next run, so aggregation (which only uses acceptable readings) no longer sees them.
+Readings use the primary key `(device_id, metric, ts, seq)` and `INSERT OR IGNORE` after first-wins across the merged files. Timestamps are stored in UTC with a fixed seven fractional digits (`yyyy-MM-dd'T'HH:mm:ss.fffffff'Z'`), so a value the parser accepted with fractional seconds is not truncated and a text comparison still follows event time. Rule results, both classification lists and alerts are deleted and rewritten from the current files and rules on every run. Running the same files with the same rules does not add a second reading or a second alert. The report counters describe the files of that run, so they stay the same on the second run. Readings are never deleted: if you remove a file from the readings folder, its rows stay in `readings`, but the next run rewrites the two lists without them, so aggregation no longer sees them.
 
 On the shipped `data/Readings/readings.jsonl` with `data/Rules/rules.json` the report is:
 

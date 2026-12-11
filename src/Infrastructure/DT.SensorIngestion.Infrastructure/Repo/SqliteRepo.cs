@@ -32,13 +32,17 @@ public sealed class SqliteRepo : ISensorRepo, IDisposable
     // I delete everything and write again, inside one transaction. Results and alerts depend on the current rules
     // and file, so merging with an old run could leave old rows. If something fails in the middle,
     // the transaction rolls back and nobody sees a half-written table.
-    public void ReplaceRuleResults(IEnumerable<ReadingEvaluationModel> evaluations)
+    public void ReplaceRuleResults(
+        IEnumerable<ReadingEvaluationModel> evaluations,
+        IList<ReadingEntity> acceptable,
+        IList<ReadingEntity> unacceptable)
     {
         using var transaction = _connection.BeginTransaction();
         using (var delete = _connection.CreateCommand())
         {
             delete.Transaction = transaction;
-            delete.CommandText = "DELETE FROM rule_results;";
+            // one transaction so the flag, the reasons and the two lists can't end up out of step
+            delete.CommandText = "DELETE FROM rule_results; DELETE FROM acceptable_readings; DELETE FROM unacceptable_readings;";
             delete.ExecuteNonQuery();
         }
 
@@ -57,6 +61,8 @@ public sealed class SqliteRepo : ISensorRepo, IDisposable
             insert.ExecuteNonQuery();
         }
 
+        InsertList(transaction, "acceptable_readings", acceptable);
+        InsertList(transaction, "unacceptable_readings", unacceptable);
         transaction.Commit();
     }
 
@@ -91,23 +97,26 @@ public sealed class SqliteRepo : ISensorRepo, IDisposable
         transaction.Commit();
     }
 
-    // I join readings with rule_results and keep only the acceptable ones, so bad readings never reach aggregation.
-    // Range is [from, to) like the task says. ts is fixed-width text, so comparing strings gives the same order as time.
-    public IList<ReadingEntity> GetAcceptableReadings(string deviceId, string metric, DateTimeOffset from, DateTimeOffset to)
+    // these two read the lists written by the last run. aggregation uses the acceptable one only.
+    // range is [from, to). ts is fixed-width text, so string compare matches time order.
+    public IList<ReadingEntity> GetAcceptableReadings(string deviceId, string metric, DateTimeOffset from, DateTimeOffset to) =>
+        ReadClassification("acceptable_readings", deviceId, metric, from, to);
+
+    public IList<ReadingEntity> GetUnacceptableReadings(string deviceId, string metric, DateTimeOffset from, DateTimeOffset to) =>
+        ReadClassification("unacceptable_readings", deviceId, metric, from, to);
+
+    private IList<ReadingEntity> ReadClassification(string table, string deviceId, string metric, DateTimeOffset from, DateTimeOffset to)
     {
         using var command = _connection.CreateCommand();
         command.CommandText =
-            """
-            SELECT r.device_id, r.metric, r.ts, r.seq, r.value
-            FROM readings r
-            INNER JOIN rule_results q
-              ON q.device_id = r.device_id AND q.metric = r.metric AND q.ts = r.ts AND q.seq = r.seq
-            WHERE q.acceptable = 1
-              AND r.device_id = $device
-              AND r.metric = $metric
-              AND r.ts >= $from
-              AND r.ts < $to
-            ORDER BY r.ts, r.seq;
+            $"""
+            SELECT device_id, metric, ts, seq, value
+            FROM {table}
+            WHERE device_id = $device
+              AND metric = $metric
+              AND ts >= $from
+              AND ts < $to
+            ORDER BY ts, seq;
             """;
         command.Parameters.AddWithValue("$device", deviceId);
         command.Parameters.AddWithValue("$metric", metric);
@@ -127,6 +136,23 @@ public sealed class SqliteRepo : ISensorRepo, IDisposable
         }
 
         return readings;
+    }
+
+    // table is one of the two names above, never a value that came from outside
+    private void InsertList(SqliteTransaction transaction, string table, IList<ReadingEntity> readings)
+    {
+        foreach (var reading in readings)
+        {
+            using var insert = _connection.CreateCommand();
+            insert.Transaction = transaction;
+            insert.CommandText =
+                $"""
+                INSERT INTO {table} (device_id, metric, ts, seq, value)
+                VALUES ($device, $metric, $ts, $seq, $value);
+                """;
+            BindReading(insert, reading);
+            insert.ExecuteNonQuery();
+        }
     }
 
     public IList<AlertEntity> GetAlerts()
@@ -193,6 +219,24 @@ public sealed class SqliteRepo : ISensorRepo, IDisposable
               seq INTEGER NOT NULL,
               acceptable INTEGER NOT NULL,
               reasons_json TEXT NOT NULL,
+              PRIMARY KEY (device_id, metric, ts, seq)
+            );
+
+            CREATE TABLE IF NOT EXISTS acceptable_readings (
+              device_id TEXT NOT NULL,
+              metric TEXT NOT NULL,
+              ts TEXT NOT NULL,
+              seq INTEGER NOT NULL,
+              value TEXT NOT NULL,
+              PRIMARY KEY (device_id, metric, ts, seq)
+            );
+
+            CREATE TABLE IF NOT EXISTS unacceptable_readings (
+              device_id TEXT NOT NULL,
+              metric TEXT NOT NULL,
+              ts TEXT NOT NULL,
+              seq INTEGER NOT NULL,
+              value TEXT NOT NULL,
               PRIMARY KEY (device_id, metric, ts, seq)
             );
 

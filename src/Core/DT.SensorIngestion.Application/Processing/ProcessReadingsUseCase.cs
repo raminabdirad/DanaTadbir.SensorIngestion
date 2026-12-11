@@ -50,7 +50,7 @@ public sealed class ProcessReadingsUseCase
         // This also keeps idempotency: same file + same rules = same stored state.
 
         var evaluation = EvaluationEngine.Evaluate(stored, rules, _operators, alertCooldown);
-        _repo.ReplaceRuleResults(evaluation.Evaluations);
+        _repo.ReplaceRuleResults(evaluation.Evaluations, evaluation.AcceptableReadings, evaluation.UnacceptableReadings);
         _repo.ReplaceAlerts(evaluation.Alerts);
 
         foreach (var episode in evaluation.QualifyingEpisodes)
@@ -69,7 +69,6 @@ public sealed class ProcessReadingsUseCase
                 $"peak={alert.Peak.ToString(CultureInfo.InvariantCulture)}");
         }
 
-        var acceptable = evaluation.Evaluations.Count(e => e.Acceptable);
         return new ProcessReportModel(
             lines.Count,
             parsed,
@@ -78,8 +77,8 @@ public sealed class ProcessReadingsUseCase
             invalid,
             rules.Count,
             evaluation.RuleEvaluationsPerformed,
-            acceptable,
-            evaluation.Evaluations.Count - acceptable,
+            evaluation.AcceptableReadings.Count,
+            evaluation.UnacceptableReadings.Count,
             evaluation.RuleViolations,
             evaluation.Alerts.Count);
     }

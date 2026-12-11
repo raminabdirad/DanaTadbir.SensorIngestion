@@ -19,8 +19,8 @@ public class ProcessApiTests : IClassFixture<WebApplicationFactory<Api.Program>>
         {
             var client = _factory.WithDatabase(db).CreateClient();
 
-            var first = await client.PostAsync("/process", content: null);
-            var second = await client.PostAsync("/process", content: null);
+            var first = await client.GetAsync("/process");
+            var second = await client.GetAsync("/process");
             var alerts = await client.GetAsync("/alerts");
 
             Assert.Equal(HttpStatusCode.OK, first.StatusCode);
@@ -42,9 +42,9 @@ public class ProcessApiTests : IClassFixture<WebApplicationFactory<Api.Program>>
     }
 
     [Fact]
-    public async Task Get_is_not_allowed_on_the_process_route()
+    public async Task Post_is_not_allowed_on_the_process_route()
     {
-        var response = await _factory.WithoutStartupRun().CreateClient().GetAsync("/process");
+        var response = await _factory.WithoutStartupRun().CreateClient().PostAsync("/process", content: null);
 
         Assert.Equal(HttpStatusCode.MethodNotAllowed, response.StatusCode);
     }
@@ -92,7 +92,7 @@ public class ProcessApiTests : IClassFixture<WebApplicationFactory<Api.Program>>
             var config = ConfigLoader.Load();
             var logger = new BlockingProcessLogger();
             var services = new ServiceCollection();
-            services.AddSensorIngestion(config);
+            services.AddRepoOperatorsAndUseCases(config);
             services.AddScoped<ISensorRepo>(_ => new SqliteRepo(db));
             services.AddSingleton<IProcessLogger>(logger);
             using var provider = services.BuildServiceProvider();
@@ -148,7 +148,7 @@ public class ProcessApiTests : IClassFixture<WebApplicationFactory<Api.Program>>
                 });
             }).CreateClient();
 
-            var response = await client.PostAsync("/process", content: null);
+            var response = await client.GetAsync("/process");
 
             Assert.Equal(HttpStatusCode.InternalServerError, response.StatusCode);
             Assert.Contains("no-such-folder", await response.Content.ReadAsStringAsync());

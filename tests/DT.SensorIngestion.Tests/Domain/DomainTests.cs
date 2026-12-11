@@ -148,9 +148,23 @@ public class DomainTests
         var outcome = EvaluationEngine.Evaluate(readings, rules, Operators, Cooldown);
 
         Assert.Single(outcome.Alerts);
-        Assert.Equal(3, outcome.Evaluations.Count(e => !e.Acceptable));
+        Assert.Equal(3, outcome.UnacceptableReadings.Count);
+        Assert.Single(outcome.AcceptableReadings);
+        Assert.Equal(70m, outcome.AcceptableReadings[0].Value);
         Assert.True(outcome.Evaluations[^1].Acceptable);
         Assert.All(outcome.Evaluations.Take(3), e => Assert.Contains(e.Violations, v => v.RuleId == "overheating-sustained"));
+    }
+
+    [Fact]
+    public void An_unknown_operator_fails_the_run_instead_of_being_skipped()
+    {
+        var rule = new RuleEntity("x", "x", true, "temperature", null, "NotARealOperator", 1m, null, null, null);
+
+        var error = Assert.Throws<InvalidOperationException>(() =>
+            EvaluationEngine.Evaluate([Sample(1m)], [rule], Operators, Cooldown));
+
+        Assert.Contains("NotARealOperator", error.Message);
+        Assert.Contains("'x'", error.Message);
     }
 
     [Fact]

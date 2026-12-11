@@ -2,7 +2,8 @@ namespace DT.SensorIngestion.Presentation.Common.DependencyInjection;
 
 public static class SensorIngestionServiceCollectionExtensions
 {
-    public static IServiceCollection AddSensorIngestion(this IServiceCollection services, ConfigModel config)
+    // name says what gets registered: the sqlite repo, the operators, the aggregator, and the three use cases
+    public static IServiceCollection AddRepoOperatorsAndUseCases(this IServiceCollection services, ConfigModel config)
     {
         // Everything the host needs from the core is registered here, in one place.
         // The aggregator and operators have no state, so one shared instance is fine.
