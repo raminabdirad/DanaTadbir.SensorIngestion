@@ -1,4 +1,4 @@
-namespace DT.SensorIngestion.Presentation.Common;
+namespace DT.SensorIngestion.Api;
 
 public sealed class ProcessingConfigModel
 {

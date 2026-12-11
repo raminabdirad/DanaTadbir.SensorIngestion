@@ -16,7 +16,7 @@ GET http://localhost:5080/alerts
 GET http://localhost:5080/alerts?device=PUMP-01&metric=temperature&rule=overheating
 ```
 
-The API takes no file paths from the query string or the command line, so a caller can start a run but cannot choose which files the server reads. The inputs come from `src/Presentation/DT.SensorIngestion.Presentation.Common/configRegistry.json`:
+The API takes no file paths from the query string or the command line, so a caller can start a run but cannot choose which files the server reads. The inputs come from `src/Presentation/DT.SensorIngestion.Api/configRegistry.json`:
 
 - `processing.readingsFolder` and `processing.rulesFolder` are folder names (`readings` and `rules`) relative to the application root, which is the folder of the running exe, the same place `configRegistry.json` is read from. The project copies `data/Readings/*.jsonl` and `data/Rules/*.json` from the solution into those two folders at build time, so `data/` stays the place you edit.
 - The app does not care about file names. It reads every `*.jsonl` file in the readings folder, in file name order, as one stream, and merges the rules of every `*.json` file in the rules folder. A rule id used in two files, a missing folder, or a folder with no matching files is an error that names the folder or the files.
@@ -38,19 +38,18 @@ Requires the .NET 8 SDK.
 | `src/Core` | `DT.SensorIngestion.Domain` | Readings, rules, operators, classification, aggregation. No I/O. |
 | `src/Core` | `DT.SensorIngestion.Application` | `ProcessReadingsUseCase`, `AggregateReadingsUseCase`, and `ISensorRepo`. |
 | `src/Infrastructure` | `DT.SensorIngestion.Infrastructure` | `SqliteRepo` (`Microsoft.Data.Sqlite` only), and the readings and rules folder loaders. |
-| `src/Presentation` | `DT.SensorIngestion.Presentation.Common` | `configRegistry.json`, the typed settings, and `AddRepoOperatorsAndUseCases`, which registers the sqlite repo, the operators, the aggregator and the three use cases. Messages and log lines are written in code. |
-| `src/Presentation` | `DT.SensorIngestion.Api` | `GET /process`, `GET /aggregate` and `GET /alerts`. `ProcessRunCoordinator` starts every run (startup and `GET /process`) and allows one at a time. Resolves the use cases from the host container. |
+| `src/Presentation` | `DT.SensorIngestion.Api` | The only host. `GET /process`, `GET /aggregate` and `GET /alerts`. `ProcessRunCoordinator` starts every run (startup and `GET /process`) and allows one at a time. It also holds `configRegistry.json`, the typed settings (`Models/`), and `AddRepoOperatorsAndUseCases` (`DependencyInjection/`), which registers the sqlite repo, the operators, the aggregator and the three use cases. Messages and log lines are written in code. |
 | `tests` | `DT.SensorIngestion.Tests` | xUnit. |
 
-There is no command line project. An earlier version had one, and its only job (process the files and print the report) is now the startup run and `GET /process`. The report is returned as JSON and also written to the log.
+There is no command line project. An earlier version had one, and its only job (process the files and print the report) is now the startup run and `GET /process`. The report is returned as JSON and also written to the log. There was also a shared presentation project for the config and the registration, used by the CLI and the API. With one host left it had no second user, so I moved it into the Api project.
 
-That is five projects plus the test project. Api depends on Application, Infrastructure, and Presentation.Common. Presentation.Common references Application and Infrastructure as well, because `AddRepoOperatorsAndUseCases` names `SqliteRepo` and the use cases. Application depends on Domain. Infrastructure implements `ISensorRepo`. Domain depends on nothing outward.
+That is four projects plus the test project. Api depends on Application, Infrastructure, and Domain, because the registration names `SqliteRepo`, the use cases and the operators. Application depends on Domain. Infrastructure implements `ISensorRepo`. Domain depends on nothing outward.
 
 ## Why these choices
 
 The task allows the storage engine, architectural style, and language, and prefers C# / .NET 8 or 10. .NET 8 matches that preference and is what this solution targets. SQLite gives the idempotency keys a real unique constraint without a database server. Raw `Microsoft.Data.Sqlite` keeps the repo one concrete class. A generic repository is out of scope. So is a message broker, authentication, a UI, and rule CRUD. Rules change by editing `data/Rules/rules.json`.
 
-Clean Architecture here is the five projects above. The split that matters:
+Clean Architecture here is the four projects above. The split that matters:
 
 - `IOperator`, with `IPointOperator` and `ISeriesOperator`, exists because a new operator must be addable without editing the evaluation loop.
 - `ISensorRepo` exists so the use cases depend on a port, not on SQLite.

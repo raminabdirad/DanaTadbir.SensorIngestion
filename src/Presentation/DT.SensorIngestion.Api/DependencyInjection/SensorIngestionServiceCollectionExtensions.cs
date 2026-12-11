@@ -1,4 +1,4 @@
-namespace DT.SensorIngestion.Presentation.Common.DependencyInjection;
+namespace DT.SensorIngestion.Api.DependencyInjection;
 
 public static class SensorIngestionServiceCollectionExtensions
 {

@@ -1,4 +1,4 @@
-namespace DT.SensorIngestion.Presentation.Common;
+namespace DT.SensorIngestion.Api;
 
 /// <summary>Root of <c>configRegistry.json</c>. One property per top-level section.</summary>
 public sealed class ConfigModel

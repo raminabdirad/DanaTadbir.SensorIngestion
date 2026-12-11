@@ -4,11 +4,18 @@
     <ProjectReference Include="..\..\Core\DT.SensorIngestion.Application\DT.SensorIngestion.Application.csproj" />
     <ProjectReference Include="..\..\Infrastructure\DT.SensorIngestion.Infrastructure\DT.SensorIngestion.Infrastructure.csproj" />
     <ProjectReference Include="..\..\Core\DT.SensorIngestion.Domain\DT.SensorIngestion.Domain.csproj" />
-    <ProjectReference Include="..\DT.SensorIngestion.Presentation.Common\DT.SensorIngestion.Presentation.Common.csproj" />
   </ItemGroup>
 
   <ItemGroup>
     <InternalsVisibleTo Include="DT.SensorIngestion.Tests" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- The web SDK already picks up every .json file as Content, so I only turn on copying for the config here. -->
+    <Content Update="configRegistry.json" CopyToOutputDirectory="PreserveNewest" />
+    <!-- The input files live in the solution's data folder. I copy them next to the exe, into the folders named in configRegistry.json. -->
+    <Content Include="..\..\..\data\Readings\*.jsonl" Link="readings\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+    <Content Include="..\..\..\data\Rules\*.json" Link="rules\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 
   <PropertyGroup>
