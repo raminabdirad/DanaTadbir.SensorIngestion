@@ -17,11 +17,15 @@ public class ConfigLoaderTests
     }
 
     [Fact]
-    public void Database_path_is_absolute_and_the_input_folders_are_relative_to_the_application_root()
+    public void Database_path_is_resolved_and_the_input_folders_are_relative_to_the_application_root()
     {
         var config = ConfigLoader.Load();
 
         Assert.True(Path.IsPathFullyQualified(config.Database.FilePath));
+        Assert.EndsWith(
+            Path.Combine("data", "DB", "sensor-ingestion.db"),
+            config.Database.FilePath,
+            StringComparison.OrdinalIgnoreCase);
         Assert.False(Path.IsPathRooted(config.Processing.ReadingsFolder));
         Assert.False(Path.IsPathRooted(config.Processing.RulesFolder));
         Assert.Equal(

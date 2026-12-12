@@ -18,9 +18,9 @@ GET http://localhost:5080/alerts?device=PUMP-01&metric=temperature&rule=overheat
 
 The API takes no file paths from the query string or the command line, so a caller can start a run but cannot choose which files the server reads. The inputs come from `src/Presentation/DT.SensorIngestion.Api/configRegistry.json`:
 
-- `processing.readingsFolder` and `processing.rulesFolder` are folder names (`readings` and `rules`) relative to the application root, which is the folder of the running exe, the same place `configRegistry.json` is read from. The project copies `data/Readings/*.jsonl` and `data/Rules/*.json` from the solution into those two folders at build time, so `data/` stays the place you edit.
+- `processing.readingsFolder` and `processing.rulesFolder` are folder names (`readings` and `rules`) relative to the application root, which is the folder of the running exe, the same place `configRegistry.json` is read from. The project copies `src/Presentation/DT.SensorIngestion.Api/data/Readings/*.jsonl` and `.../data/Rules/*.json` into those two folders at build time, so that `data/` folder is the place you edit.
 - The app does not care about file names. It reads every `*.jsonl` file in the readings folder, in file name order, as one stream, and merges the rules of every `*.json` file in the rules folder. A rule id used in two files, a missing folder, or a folder with no matching files is an error that names the folder or the files.
-- `database.filePath` is an absolute path (`data/DB/sensor-ingestion.db`, created on the first run). The loader rejects a relative one. Edit it if the repository does not live in `D:/DanaTadbir.SensorIngestion`.
+- `database.filePath` is relative to the Api project folder (the folder that contains `DT.SensorIngestion.Api.csproj`), e.g. `data/DB/sensor-ingestion.db`. An absolute path is still accepted. When the project file is not nearby (a published layout), the path is resolved against the exe folder instead.
 - `processing.runOnStartup` (default `true`) processes both folders once while the API starts. If that run fails, the error is logged and the API keeps serving what is stored. A host setting `Processing:RunOnStartup=false` turns it off.
 
 `GET /process` has no parameters. It runs the same processing and returns the report as JSON (`200`). A run that is already going gives `409`, and a missing folder, an unknown operator, or an invalid rules file gives `500` with the message. Only one run can be active at a time. A GET that writes is a trade-off: it is easy to call from a browser, and a browser or a link preview can also start a run. The run is idempotent, so a repeat does not duplicate rows or alerts.
@@ -47,7 +47,7 @@ That is four projects plus the test project. Api depends on Application, Infrast
 
 ## Why these choices
 
-The task allows the storage engine, architectural style, and language, and prefers C# / .NET 8 or 10. .NET 8 matches that preference and is what this solution targets. SQLite gives the idempotency keys a real unique constraint without a database server. Raw `Microsoft.Data.Sqlite` keeps the repo one concrete class. A generic repository is out of scope. So is a message broker, authentication, a UI, and rule CRUD. Rules change by editing `data/Rules/rules.json`.
+The task allows the storage engine, architectural style, and language, and prefers C# / .NET 8 or 10. .NET 8 matches that preference and is what this solution targets. SQLite gives the idempotency keys a real unique constraint without a database server. Raw `Microsoft.Data.Sqlite` keeps the repo one concrete class. A generic repository is out of scope. So is a message broker, authentication, a UI, and rule CRUD. Rules change by editing `src/Presentation/DT.SensorIngestion.Api/data/Rules/rules.json`.
 
 Clean Architecture here is the four projects above. The split that matters:
 
@@ -73,7 +73,7 @@ The readings come in through `IReadingSource`. The folder implementation is `Fol
 - **Alerts are filtered in memory.** The cooldown keeps that table small, so the filter stays next to the other query rules instead of in SQL.
 - **Operators are a list, not a scan of the assembly.** Adding one is a class plus a line in `OperatorRegistry`. A name that is not in that list fails the run. The engine still does not switch on names.
 - **One sqlite connection per scope.** A request and a processing run each get their own. Sharing one connection across requests would not be safe. The operators and the aggregator have no fields, so one shared instance is.
-- **Folders are copied next to the exe.** Editing `data/Readings` or `data/Rules` in the solution is the source. The running app sees the copy made at build time. A stale copy is the thing to check if a change to `data/` does not show up.
+- **Folders are copied next to the exe.** Editing `src/Presentation/DT.SensorIngestion.Api/data/Readings` or `.../data/Rules` is the source. The running app sees the copy made at build time. A stale copy is the thing to check if a change under `data/` does not show up.
 
 ## Rule model
 
@@ -81,7 +81,7 @@ A rule has `id`, `name`, `enabled`, `metric`, optional `deviceId`, `operator`, a
 
 Operators are violation predicates. `GreaterThan` fires when the value is greater than the threshold. `Between` fires when the value is inside the inclusive `[min, max]` band. `Equal` is exact `decimal` equality.
 
-Seed rules in `data/Rules/rules.json`:
+Seed rules in `src/Presentation/DT.SensorIngestion.Api/data/Rules/rules.json`:
 
 | id | What it does on this file |
 |---|---|
@@ -144,7 +144,7 @@ Classification puts every stored reading into one of two lists, acceptable or un
 
 Readings use the primary key `(device_id, metric, ts, seq)` and `INSERT OR IGNORE` after first-wins across the merged files. Timestamps are stored in UTC with a fixed seven fractional digits (`yyyy-MM-dd'T'HH:mm:ss.fffffff'Z'`), so a value the parser accepted with fractional seconds is not truncated and a text comparison still follows event time. Rule results, both classification lists and alerts are deleted and rewritten from the current files and rules on every run. Running the same files with the same rules does not add a second reading or a second alert. The report counters describe the files of that run, so they stay the same on the second run. Readings are never deleted: if you remove a file from the readings folder, its rows stay in `readings`, but the next run rewrites the two lists without them, so aggregation no longer sees them.
 
-On the shipped `data/Readings/readings.jsonl` with `data/Rules/rules.json` the report is:
+On the shipped `src/Presentation/DT.SensorIngestion.Api/data/Readings/readings.jsonl` with `.../data/Rules/rules.json` the report is:
 
 ```text
 total lines read: 2150

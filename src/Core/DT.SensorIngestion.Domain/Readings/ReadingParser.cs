@@ -35,7 +35,7 @@ public static class ReadingParser
             if (!TryParseUtc(tsText, out var timestamp))
                 return new(true, null, "ts is not an explicit UTC timestamp.");
 
-            // decimal, not double — keep exact values for threshold comparisons.
+            // decimal, not double => keep exact values for threshold comparisons.
             if (!root.TryGetProperty("value", out var valueElement)
                 || valueElement.ValueKind != JsonValueKind.Number
                 || !valueElement.TryGetDecimal(out var value))

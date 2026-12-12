@@ -9,8 +9,9 @@
   <ItemGroup>
     <!-- Web SDK already includes *.json as Content; only enable copy for the config. -->
     <Content Update="configRegistry.json" CopyToOutputDirectory="PreserveNewest" />
-    <Content Include="..\..\..\data\Readings\*.jsonl" Link="readings\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
-    <Content Include="..\..\..\data\Rules\*.json" Link="rules\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+    <!-- Edit under data/; copy into readings/ and rules/ next to the exe (names from configRegistry.json). -->
+    <Content Include="data\Readings\*.jsonl" Link="readings\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+    <Content Update="data\Rules\*.json" Link="rules\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 
   <PropertyGroup>

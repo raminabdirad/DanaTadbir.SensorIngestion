@@ -1,6 +1,6 @@
 {
   "database": {
-    "filePath": "D:/DanaTadbir.SensorIngestion/data/DB/sensor-ingestion.db"
+    "filePath": "data/DB/sensor-ingestion.db"
   },
   "processing": {
     "readingsFolder": "readings",

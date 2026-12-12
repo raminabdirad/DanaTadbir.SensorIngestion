@@ -27,6 +27,8 @@ public sealed class AggregateReadingsUseCase
             return [];
 
         var start = from ?? readings[0].Timestamp;
+
+
         // Without an explicit "to", include the bucket that holds the last reading.
         var end = to ?? EndOfBucketHolding(readings[^1].Timestamp, start, bucketSeconds);
         return _aggregator.Aggregate(readings, start, end, bucketSeconds);

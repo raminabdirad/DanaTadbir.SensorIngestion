@@ -13,7 +13,5 @@ public interface ISensorRepo
 
     IList<ReadingEntity> GetAcceptableReadings(string deviceId, string metric, DateTimeOffset from, DateTimeOffset to);
 
-    IList<ReadingEntity> GetUnacceptableReadings(string deviceId, string metric, DateTimeOffset from, DateTimeOffset to);
-
     IList<AlertEntity> GetAlerts();
 }
