@@ -1,3 +1,6 @@
+using System;
+using System.Collections.Generic;
+
 namespace DT.SensorIngestion.Domain.Rules;
 
 public sealed record RuleViolationModel(string RuleId, string Reason);

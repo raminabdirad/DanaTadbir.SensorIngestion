@@ -1,3 +1,5 @@
+using System;
+
 namespace DT.SensorIngestion.Domain.Readings;
 
 public sealed record ReadingEntity(

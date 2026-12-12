@@ -1,3 +1,7 @@
+using System;
+using System.Threading;
+using Microsoft.Extensions.DependencyInjection;
+
 namespace DT.SensorIngestion.Api.Processing;
 
 /// <summary>

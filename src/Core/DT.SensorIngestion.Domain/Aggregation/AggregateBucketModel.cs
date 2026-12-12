@@ -1,3 +1,5 @@
+using System;
+
 namespace DT.SensorIngestion.Domain.Aggregation;
 
 public sealed record AggregateBucketModel(

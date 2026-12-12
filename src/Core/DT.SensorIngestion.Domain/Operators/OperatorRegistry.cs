@@ -1,3 +1,5 @@
+using System.Collections.Generic;
+
 namespace DT.SensorIngestion.Domain.Operators;
 
 // all operators are listed here, not inside the engine.

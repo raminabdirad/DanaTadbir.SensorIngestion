@@ -1,3 +1,5 @@
+using System.Collections.Generic;
+
 namespace DT.SensorIngestion.Domain.Operators;
 
 /// <summary>Stateful operator. Scans one (device, metric) series, ordered by event time, and returns the episodes it found.</summary>

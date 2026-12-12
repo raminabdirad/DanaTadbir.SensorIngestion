@@ -1,3 +1,5 @@
+using Microsoft.Extensions.Logging;
+
 namespace DT.SensorIngestion.Api.Processing;
 
 /// <summary>Sends processing events to the host's ILogger. The level comes from the method, not from the message.</summary>

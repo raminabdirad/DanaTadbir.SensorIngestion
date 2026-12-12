@@ -1,3 +1,5 @@
+using System;
+
 namespace DT.SensorIngestion.Api;
 
 public static class ProcessReportFormatHelper

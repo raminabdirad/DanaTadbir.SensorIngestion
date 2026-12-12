@@ -1,3 +1,5 @@
+using System.Collections.Generic;
+
 namespace DT.SensorIngestion.Tests.Processing;
 
 internal static class ProcessRunnerHelper

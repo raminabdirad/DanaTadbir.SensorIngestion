@@ -1,3 +1,10 @@
+using System;
+using System.IO;
+using System.Linq;
+using Microsoft.AspNetCore.Builder;
+using Microsoft.AspNetCore.Http;
+using Microsoft.Extensions.DependencyInjection;
+
 var settings = ConfigLoader.Load();
 var api = settings.Api;
 
@@ -8,9 +15,8 @@ builder.Services.AddSingleton<ProcessRunCoordinator>();
 builder.Services.AddHostedService<StartupProcessingService>();
 var app = builder.Build();
 
-// GET, same as the other two routes, and no query params. folders come from config, so a caller
-// can start a run but cant pick the files. it does write (readings + a full rewrite of results and alerts).
-// report comes back as json. 409 if a run is already going, I dont queue a second one.
+// it does write (readings + a full rewrite of results and alerts).
+// 409 if a run is already going, I dont queue a second one.
 app.MapGet(api.ProcessRoute, (ProcessRunCoordinator coordinator) =>
 {
     try
@@ -22,18 +28,12 @@ app.MapGet(api.ProcessRoute, (ProcessRunCoordinator coordinator) =>
     }
     catch (Exception ex) when (ex is InvalidOperationException or JsonException or IOException)
     {
-        // These are problems with the input folders or files (missing folder, no files, a broken or duplicate rule).
-        // The message says what to fix. It is a server side problem, so I use 500 and not 400.
         return Results.Text(ex.Message, api.ContentType, statusCode: StatusCodes.Status500InternalServerError);
     }
 });
 
-// I read the query by hand, using the names from configRegistry.json, not model binding.
-// This way the route and parameter names stay configurable.
-// Only device and metric are required. from, to and bucketSeconds have defaults,
-// so "/aggregate?device=...&metric=..." returns everything in 60 second buckets.
-// A bad value gives a 400 with a short plain text message. For a small API like this
-// I think that is more useful than a big problem-details body.
+// I read the query by hand, using the names from config file, not model binding.
+// This way the route and parameter names stay configurable.only 'device' and 'metric' are required.
 app.MapGet(api.AggregateRoute, (HttpRequest request, AggregateReadingsUseCase aggregate) =>
 {
     var query = request.Query;

@@ -1,3 +1,6 @@
+using System;
+using System.IO;
+
 namespace DT.SensorIngestion.Api;
 
 public sealed class ProcessingConfigModel

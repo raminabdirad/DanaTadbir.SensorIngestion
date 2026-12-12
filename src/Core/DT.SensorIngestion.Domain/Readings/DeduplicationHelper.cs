@@ -1,3 +1,5 @@
+using System.Collections.Generic;
+
 namespace DT.SensorIngestion.Domain.Readings;
 
 public static class DeduplicationHelper

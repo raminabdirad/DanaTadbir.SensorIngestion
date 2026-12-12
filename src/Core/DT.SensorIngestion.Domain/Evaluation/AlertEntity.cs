@@ -1,3 +1,5 @@
+using System;
+
 namespace DT.SensorIngestion.Domain.Evaluation;
 
 public sealed record AlertEntity(

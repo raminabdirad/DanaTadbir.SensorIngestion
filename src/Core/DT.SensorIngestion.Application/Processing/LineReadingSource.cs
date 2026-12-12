@@ -1,6 +1,5 @@
 namespace DT.SensorIngestion.Application.Processing;
 
-/// <summary>A reading source backed by lines already in memory. Used by tests and callers that parsed the input themselves.</summary>
 public sealed class LineReadingSource : IReadingSource
 {
     private readonly IList<string> _lines;

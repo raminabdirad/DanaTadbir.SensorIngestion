@@ -1,3 +1,5 @@
+using System;
+
 namespace DT.SensorIngestion.Domain.Readings;
 
 // this model is for making "is it JSON?" and "is it a good reading?" distinct states

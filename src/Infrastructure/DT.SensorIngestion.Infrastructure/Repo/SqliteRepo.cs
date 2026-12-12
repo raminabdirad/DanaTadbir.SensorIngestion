@@ -1,3 +1,7 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+
 namespace DT.SensorIngestion.Infrastructure.Repo;
 
 public sealed class SqliteRepo : ISensorRepo, IDisposable
