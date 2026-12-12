@@ -3,8 +3,8 @@
     "filePath": "data/DB/sensor-ingestion.db"
   },
   "processing": {
-    "readingsFolder": "readings",
-    "rulesFolder": "rules",
+    "readingsFolder": "data/Readings",
+    "rulesFolder": "data/Rules",
     "runOnStartup": true,
     "alertCooldownMinutes": 5,
     "rejectedLineMaxLength": 80,

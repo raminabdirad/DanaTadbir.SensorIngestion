@@ -81,7 +81,7 @@ public sealed class BetweenOperator : IPointOperator
 
         if (reading.Value >= rule.Min.Value && reading.Value <= rule.Max.Value)
         {
-            return new RuleViolationModel(
+            return new(
                 rule.Id,
                 $"Value {GreaterThanOperator.Format(reading.Value)} is between {GreaterThanOperator.Format(rule.Min.Value)} and {GreaterThanOperator.Format(rule.Max.Value)} inclusive.");
         }

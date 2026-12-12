@@ -22,8 +22,8 @@ public sealed class TimeBucketAggregator : IAggregator
 
         var effectiveEndTicks = fromTicks + fullBuckets * sizeTicks;
 
-        // Filter the range before dividing: a reading before "from" gives a negative tick delta,
-        // and C# integer division truncates toward zero, which would map it into bucket 0.
+        // filter readings before calculating bucket indexes.
+        // otherwise, integer division may incorrectly place a reading before "from" into bucket 0.
         return acceptable
             .Where(r => r.Timestamp.UtcTicks >= fromTicks && r.Timestamp.UtcTicks < effectiveEndTicks)
             .GroupBy(r => (r.Timestamp.UtcTicks - fromTicks) / sizeTicks)

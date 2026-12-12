@@ -1,9 +1,10 @@
+using DT.SensorIngestion.Api.Models;
+
 namespace DT.SensorIngestion.Api;
 
 public static class ConfigLoader
 {
     const string FileName = "configRegistry.json";
-    const string ApiProjectFile = "DT.SensorIngestion.Api.csproj";
 
     static readonly JsonSerializerOptions JsonOptions = new()
     {
@@ -22,8 +23,7 @@ public static class ConfigLoader
         RequireText(config.Processing.ReadingsFolder, "processing.readingsFolder");
         RequireText(config.Processing.RulesFolder, "processing.rulesFolder");
 
-        return new ConfigModel
-        {
+        return new() {
             Database = new DatabaseConfigModel { FilePath = ResolveDatabasePath(config.Database.FilePath) },
             Processing = config.Processing,
             Api = config.Api
@@ -36,20 +36,8 @@ public static class ConfigLoader
         if (Path.IsPathFullyQualified(configured))
             return Path.GetFullPath(configured);
 
-        // Relative paths are against the Api project folder (the folder that contains the .csproj).
-        // When that project file is not nearby (published layout), fall back to the exe folder.
-        return Path.GetFullPath(configured, FindApiProjectDirectory());
-    }
-
-    static string FindApiProjectDirectory()
-    {
-        for (var dir = new DirectoryInfo(AppContext.BaseDirectory); dir is not null; dir = dir.Parent)
-        {
-            if (File.Exists(Path.Combine(dir.FullName, ApiProjectFile)))
-                return dir.FullName;
-        }
-
-        return AppContext.BaseDirectory;
+        // Same base as readings/rules: the exe folder, where data/** is copied at build time.
+        return Path.GetFullPath(configured, AppContext.BaseDirectory);
     }
 
     static void RequireText(string value, string name)

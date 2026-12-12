@@ -1,17 +1,10 @@
-using System;
-using System.IO;
-using System.Linq;
-using System.Net.Http;
-using System.Threading.Tasks;
-using Xunit;
-
 namespace DT.SensorIngestion.Tests.Aggregation;
 
-public class AggregateApiTests : IClassFixture<WebApplicationFactory<Api.Program>>
+public class AggregateApiTests : IClassFixture<WebApplicationFactory<Program>>
 {
-    private readonly WebApplicationFactory<Api.Program> _factory;
+    private readonly WebApplicationFactory<Program> _factory;
 
-    public AggregateApiTests(WebApplicationFactory<Api.Program> factory)
+    public AggregateApiTests(WebApplicationFactory<Program> factory)
     {
         _factory = factory;
     }

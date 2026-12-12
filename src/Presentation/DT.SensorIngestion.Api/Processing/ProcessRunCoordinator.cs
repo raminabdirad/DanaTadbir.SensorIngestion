@@ -1,4 +1,4 @@
-using Microsoft.Extensions.DependencyInjection;
+using DT.SensorIngestion.Api.Models;
 
 namespace DT.SensorIngestion.Api.Processing;
 
@@ -7,7 +7,7 @@ public sealed class ProcessRunCoordinator
     private readonly IServiceScopeFactory _scopes;
     private readonly ProcessingConfigModel _processing;
     private readonly IProcessLogger _logger;
-    private readonly SemaphoreSlim _gate = new(1, 1);
+    private readonly SemaphoreSlim _gate = new(1, 1); // we need this lock because there are two ways to run process: restarting the app and running the process url
 
     public ProcessRunCoordinator(IServiceScopeFactory scopes, ConfigModel config, IProcessLogger logger)
     {
@@ -32,7 +32,7 @@ public sealed class ProcessRunCoordinator
                 source,
                 rules,
                 _processing.AlertCooldown,
-                new ProcessLogConfig(_processing.RejectedLineMaxLength, _processing.TimestampFormat));
+                new (_processing.RejectedLineMaxLength, _processing.TimestampFormat));
 
             _logger.Information($"processing report:{Environment.NewLine}{FormatReport(report)}");
             return report;

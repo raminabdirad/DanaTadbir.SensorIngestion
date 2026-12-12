@@ -29,8 +29,8 @@ public class ConfigLoaderTests
         Assert.False(Path.IsPathRooted(config.Processing.ReadingsFolder));
         Assert.False(Path.IsPathRooted(config.Processing.RulesFolder));
         Assert.Equal(
-            Path.Combine(AppContext.BaseDirectory, config.Processing.ReadingsFolder),
-            config.Processing.ReadingsFolderPath.TrimEnd(Path.DirectorySeparatorChar));
+            Path.GetFullPath(config.Processing.ReadingsFolder, AppContext.BaseDirectory),
+            config.Processing.ReadingsFolderPath);
     }
 
     [Fact]

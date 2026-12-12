@@ -1,3 +1,4 @@
+using DT.SensorIngestion.Api.Models;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 

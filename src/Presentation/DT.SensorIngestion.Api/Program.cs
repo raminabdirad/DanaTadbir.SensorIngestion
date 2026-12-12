@@ -115,6 +115,8 @@ bool TryOptionalUtc(IQueryCollection query, string name, out DateTimeOffset? val
     return true;
 }
 
+// Top-level statements generate an internal Program type. This public partial makes it
+// visible to WebApplicationFactory<Api.Program> in the integration tests.
 namespace DT.SensorIngestion.Api
 {
     public partial class Program;

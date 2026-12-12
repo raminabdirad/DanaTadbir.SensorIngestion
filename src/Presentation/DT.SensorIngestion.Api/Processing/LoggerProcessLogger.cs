@@ -1,18 +1,17 @@
-using Microsoft.Extensions.Logging;
-
 namespace DT.SensorIngestion.Api.Processing;
 
 public sealed class LoggerProcessLogger : IProcessLogger
 {
-    private readonly ILogger<LoggerProcessLogger> _logger;
+    private int _sequence;
 
-    public LoggerProcessLogger(ILogger<LoggerProcessLogger> logger)
+    public void Information(string message) => Write(message);
+
+    public void Warning(string message) => Write(message);
+
+    void Write(string message)
     {
-        _logger = logger;
+        var n = Interlocked.Increment(ref _sequence);
+        Console.WriteLine($"[SEQ-NO: {n:000}] {message}");
+        Console.WriteLine();
     }
-
-    // Pass the text as an argument — rejected JSON lines can contain braces that look like placeholders.
-    public void Information(string message) => _logger.LogInformation("{Message}", message);
-
-    public void Warning(string message) => _logger.LogWarning("{Message}", message);
 }

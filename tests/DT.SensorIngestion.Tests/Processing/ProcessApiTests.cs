@@ -2,6 +2,7 @@ using System;
 using System.IO;
 using System.Threading;
 using System.Threading.Tasks;
+using DT.SensorIngestion.Api.Models;
 using DT.SensorIngestion.Api.Processing;
 using Xunit;
 
