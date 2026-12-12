@@ -1,7 +1,3 @@
-using System;
-using System.Collections.Generic;
-using System.IO;
-
 namespace DT.SensorIngestion.Infrastructure.Repo;
 
 public sealed class SqliteRepo : ISensorRepo, IDisposable
@@ -19,8 +15,6 @@ public sealed class SqliteRepo : ISensorRepo, IDisposable
         EnsureSchema();
     }
 
-    // INSERT OR IGNORE with the primary key (device_id, metric, ts, seq), so running the same file again
-    // can't add a second copy. The return value says if the row was new.
     public bool TryInsertReading(ReadingEntity reading)
     {
         using var command = _connection.CreateCommand();
@@ -33,9 +27,6 @@ public sealed class SqliteRepo : ISensorRepo, IDisposable
         return command.ExecuteNonQuery() == 1;
     }
 
-    // I delete everything and write again, inside one transaction. Results and alerts depend on the current rules
-    // and file, so merging with an old run could leave old rows. If something fails in the middle,
-    // the transaction rolls back and nobody sees a half-written table.
     public void ReplaceRuleResults(
         IEnumerable<ReadingEvaluationModel> evaluations,
         IList<ReadingEntity> acceptable,
@@ -45,7 +36,6 @@ public sealed class SqliteRepo : ISensorRepo, IDisposable
         using (var delete = _connection.CreateCommand())
         {
             delete.Transaction = transaction;
-            // one transaction so the flag, the reasons and the two lists can't end up out of step
             delete.CommandText = "DELETE FROM rule_results; DELETE FROM acceptable_readings; DELETE FROM unacceptable_readings;";
             delete.ExecuteNonQuery();
         }
@@ -101,8 +91,6 @@ public sealed class SqliteRepo : ISensorRepo, IDisposable
         transaction.Commit();
     }
 
-    // these two read the lists written by the last run. aggregation uses the acceptable one only.
-    // range is [from, to). ts is fixed-width text, so string compare matches time order.
     public IList<ReadingEntity> GetAcceptableReadings(string deviceId, string metric, DateTimeOffset from, DateTimeOffset to) =>
         ReadClassification("acceptable_readings", deviceId, metric, from, to);
 
@@ -112,6 +100,7 @@ public sealed class SqliteRepo : ISensorRepo, IDisposable
     private IList<ReadingEntity> ReadClassification(string table, string deviceId, string metric, DateTimeOffset from, DateTimeOffset to)
     {
         using var command = _connection.CreateCommand();
+        // table is a fixed name from this class, never caller input.
         command.CommandText =
             $"""
             SELECT device_id, metric, ts, seq, value
@@ -142,7 +131,6 @@ public sealed class SqliteRepo : ISensorRepo, IDisposable
         return readings;
     }
 
-    // table is one of the two names above, never a value that came from outside
     private void InsertList(SqliteTransaction transaction, string table, IList<ReadingEntity> readings)
     {
         foreach (var reading in readings)
@@ -189,22 +177,18 @@ public sealed class SqliteRepo : ISensorRepo, IDisposable
 
     public int CountAlerts() => Scalar("SELECT COUNT(*) FROM alerts;");
 
-    // I clear the pool too, not only close the connection. Without it Microsoft.Data.Sqlite can keep the file open,
-    // and then the tests can't delete their temp database.
     public void Dispose()
     {
         _connection.Close();
+        // Clear the pool too — otherwise Microsoft.Data.Sqlite can keep the file locked for test cleanup.
         SqliteConnection.ClearPool(_connection);
         _connection.Dispose();
     }
 
-    // The schema is created when we open, so the first run needs no setup and no manual db file.
-    // value and peak are TEXT. SQLite has no decimal type, and REAL would make 69.01 a binary double,
-    // so I keep the exact text and parse it back with the invariant culture.
-    // The alerts key (rule, device, metric, start) is one more safety for idempotency, besides delete-and-rewrite.
     private void EnsureSchema()
     {
         using var command = _connection.CreateCommand();
+        // value and peak are TEXT: SQLite has no decimal, and REAL would lose exact values like 69.01.
         command.CommandText =
             """
             CREATE TABLE IF NOT EXISTS readings (
@@ -273,8 +257,7 @@ public sealed class SqliteRepo : ISensorRepo, IDisposable
         command.Parameters.AddWithValue("$value", reading.Value.ToString(CultureInfo.InvariantCulture));
     }
 
-    // Fixed width, including fractional seconds, so a text comparison orders timestamps
-    // the same way event time does and two readings in the same second stay distinct.
+    // Fixed-width UTC text so string compare matches event-time order.
     private const string TimestampFormat = "yyyy-MM-dd'T'HH:mm:ss.fffffff'Z'";
 
     private static string Format(DateTimeOffset timestamp) =>

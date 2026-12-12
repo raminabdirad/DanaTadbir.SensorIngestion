@@ -11,17 +11,23 @@ public sealed class AggregateReadingsUseCase
         _aggregator = aggregator;
     }
 
-    // buckets the acceptable readings of one device and metric.
-    public IList<AggregateBucketModel> Execute(string deviceId, string metric,
-        DateTimeOffset? from, DateTimeOffset? to, int bucketSeconds)
+    public IList<AggregateBucketModel> Execute(
+        string deviceId,
+        string metric,
+        DateTimeOffset? from,
+        DateTimeOffset? to,
+        int bucketSeconds)
     {
-        // missing 'from' and 'to'  means 'everything'
-        var readings = _repo.GetAcceptableReadings(deviceId, metric, from ?? DateTimeOffset.MinValue,
+        var readings = _repo.GetAcceptableReadings(
+            deviceId,
+            metric,
+            from ?? DateTimeOffset.MinValue,
             to ?? DateTimeOffset.MaxValue);
         if (readings.Count == 0)
             return [];
 
         var start = from ?? readings[0].Timestamp;
+        // Without an explicit "to", include the bucket that holds the last reading.
         var end = to ?? EndOfBucketHolding(readings[^1].Timestamp, start, bucketSeconds);
         return _aggregator.Aggregate(readings, start, end, bucketSeconds);
     }

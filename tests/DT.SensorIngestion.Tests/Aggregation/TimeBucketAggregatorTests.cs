@@ -91,7 +91,6 @@ public class TimeBucketAggregatorTests
     [Fact]
     public void A_reading_just_before_from_does_not_fall_into_the_first_bucket()
     {
-        // Integer division rounds toward zero, so without the range filter this would land in bucket 0.
         var buckets = _aggregator.Aggregate([Reading("07:59:59.9999999", 100m)], Eight, Eight.AddMinutes(1), 60);
 
         Assert.Empty(buckets);
@@ -193,7 +192,6 @@ public class TimeBucketAggregatorTests
     [Fact]
     public void A_huge_range_with_one_second_buckets_and_few_readings_works()
     {
-        // About 3.2e11 possible buckets. The old loop would have to walk all of them, and the int cast would overflow.
         var reading = new ReadingEntity("PUMP-01", "temperature", Utc("2025-06-01T08:00:00.5Z"), 7m, 1);
 
         var buckets = _aggregator.Aggregate([reading], DateTimeOffset.MinValue, DateTimeOffset.MaxValue, 1);
@@ -251,7 +249,6 @@ public class TimeBucketAggregatorTests
     [Fact]
     public void The_use_case_aggregates_only_acceptable_readings_with_no_end_given()
     {
-        // The acceptable table is the only input the aggregator gets. This shows the use case keeps the open-ended behaviour.
         var db = Path.Combine(Path.GetTempPath(), $"sensor-{Guid.NewGuid():N}.db");
         var lines = new[]
         {
@@ -282,7 +279,7 @@ public class TimeBucketAggregatorTests
         }
     }
 
-    // The old bucket-first algorithm, kept here only as the oracle.
+    // Reference implementation of the previous bucket-first algorithm.
     private static List<AggregateBucketModel> Reference(
         IList<ReadingEntity> readings, DateTimeOffset from, DateTimeOffset to, int bucketSeconds)
     {

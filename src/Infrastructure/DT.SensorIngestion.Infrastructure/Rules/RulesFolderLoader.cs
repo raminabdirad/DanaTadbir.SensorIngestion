@@ -1,14 +1,9 @@
-using System;
-using System.Collections.Generic;
-
 namespace DT.SensorIngestion.Infrastructure.Rules;
 
 public static class RulesFolderLoader
 {
     public const string FilePattern = "*.json";
 
-    // I merge the rules of all files into one list. The same rule id in two files is an error that names both files.
-    // I don't let one file quietly override another, because then the result would depend on which file name sorts last.
     public static IList<RuleEntity> Load(string folder)
     {
         var rules = new List<RuleEntity>();

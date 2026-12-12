@@ -1,10 +1,3 @@
-using System;
-using System.IO;
-using System.Linq;
-using Microsoft.AspNetCore.Builder;
-using Microsoft.AspNetCore.Http;
-using Microsoft.Extensions.DependencyInjection;
-
 var settings = ConfigLoader.Load();
 var api = settings.Api;
 
@@ -15,8 +8,6 @@ builder.Services.AddSingleton<ProcessRunCoordinator>();
 builder.Services.AddHostedService<StartupProcessingService>();
 var app = builder.Build();
 
-// it does write (readings + a full rewrite of results and alerts).
-// 409 if a run is already going, I dont queue a second one.
 app.MapGet(api.ProcessRoute, (ProcessRunCoordinator coordinator) =>
 {
     try
@@ -32,8 +23,6 @@ app.MapGet(api.ProcessRoute, (ProcessRunCoordinator coordinator) =>
     }
 });
 
-// I read the query by hand, using the names from config file, not model binding.
-// This way the route and parameter names stay configurable.only 'device' and 'metric' are required.
 app.MapGet(api.AggregateRoute, (HttpRequest request, AggregateReadingsUseCase aggregate) =>
 {
     var query = request.Query;
@@ -60,9 +49,6 @@ app.MapGet(api.AggregateRoute, (HttpRequest request, AggregateReadingsUseCase ag
     }));
 });
 
-// All filters are optional, so a plain "/alerts" returns every stored alert.
-// This endpoint only reads what the last run stored. It never calculates alerts again,
-// so it is cheap and always matches what the CLI printed.
 app.MapGet(api.AlertsRoute, (HttpRequest request, ReadAlertsUseCase readAlerts) =>
 {
     var query = request.Query;
@@ -129,6 +115,7 @@ bool TryOptionalUtc(IQueryCollection query, string name, out DateTimeOffset? val
     return true;
 }
 
-namespace DT.SensorIngestion.Api {
-public partial class Program;
+namespace DT.SensorIngestion.Api
+{
+    public partial class Program;
 }

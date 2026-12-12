@@ -1,5 +1,3 @@
-using System;
-
 namespace DT.SensorIngestion.Domain.Operators;
 
 public sealed class GreaterThanOperator : IPointOperator

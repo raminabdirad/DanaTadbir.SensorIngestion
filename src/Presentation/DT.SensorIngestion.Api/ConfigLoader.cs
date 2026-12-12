@@ -1,6 +1,3 @@
-using System;
-using System.IO;
-
 namespace DT.SensorIngestion.Api;
 
 public static class ConfigLoader
@@ -13,14 +10,9 @@ public static class ConfigLoader
         AllowTrailingCommas = true
     };
 
-    // I read the config from next to the exe (AppContext.BaseDirectory), not the current folder,
-    // so the API finds it from anywhere.
-    // The database path must be absolute, so it can't change with the way the app is started. If it were relative,
-    // starting the API from another folder could create a second, empty database.
-    // The readings and rules folders are the opposite on purpose. They are relative to the application root,
-    // and ProcessingConfigModel turns them into full paths. So here I only check that they are not empty.
     public static ConfigModel Load()
     {
+        // Next to the exe (AppContext.BaseDirectory), not the process current directory.
         var path = Path.Combine(AppContext.BaseDirectory, FileName);
         var config = JsonSerializer.Deserialize<ConfigModel>(File.ReadAllText(path), JsonOptions)
             ?? throw new InvalidOperationException($"'{path}' is empty.");

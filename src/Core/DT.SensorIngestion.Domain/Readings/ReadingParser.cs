@@ -1,8 +1,5 @@
-using System;
-
 namespace DT.SensorIngestion.Domain.Readings;
 
-// this model is for making "is it JSON?" and "is it a good reading?" distinct states
 public readonly record struct LineParseModel(bool ParsedJson, ReadingEntity? Reading, string? Reason);
 
 public static class ReadingParser
@@ -16,7 +13,7 @@ public static class ReadingParser
         }
         catch (JsonException)
         {
-                return new(false, null, "Malformed JSON.");
+            return new(false, null, "Malformed JSON.");
         }
 
         using (document)
@@ -38,9 +35,10 @@ public static class ReadingParser
             if (!TryParseUtc(tsText, out var timestamp))
                 return new(true, null, "ts is not an explicit UTC timestamp.");
 
+            // decimal, not double — keep exact values for threshold comparisons.
             if (!root.TryGetProperty("value", out var valueElement)
                 || valueElement.ValueKind != JsonValueKind.Number
-                || !valueElement.TryGetDecimal(out var value)) // decimal, not double. I don't want float surprises when we compare with a threshold.
+                || !valueElement.TryGetDecimal(out var value))
             {
                 return new(true, null, "value is missing or not a number.");
             }
@@ -62,7 +60,7 @@ public static class ReadingParser
         if (string.IsNullOrWhiteSpace(text))
             return false;
 
-        // the time in the readings file must be UTC (Z or +00:00).
+        // Readings must be explicit UTC (Z or +00:00).
         var explicitUtc = text.EndsWith("Z", StringComparison.Ordinal) || text.EndsWith("+00:00", StringComparison.Ordinal);
         if (!explicitUtc)
             return false;
@@ -73,7 +71,6 @@ public static class ReadingParser
         return timestamp.Offset == TimeSpan.Zero;
     }
 
-    // this helper method reads a property that must be a non-blank JSON string.
     static bool TryGetRequiredString(JsonElement parent, string name, out string value)
     {
         value = "";

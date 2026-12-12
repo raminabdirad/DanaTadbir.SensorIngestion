@@ -16,8 +16,4 @@ public interface ISensorRepo
     IList<ReadingEntity> GetUnacceptableReadings(string deviceId, string metric, DateTimeOffset from, DateTimeOffset to);
 
     IList<AlertEntity> GetAlerts();
-
-    int CountReadings();
-
-    int CountAlerts();
 }
